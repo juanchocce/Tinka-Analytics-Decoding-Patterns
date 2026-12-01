@@ -1,1 +1,22 @@
+# Environments & Cache
+.env
+.venv/
+venv/
 __pycache__/
+*.py[cod]
+.pytest_cache/
+
+# AI Orchestration & Internal Logs (Never push to GitHub)
+AGENTS.md
+*PLAYBOOK*.md
+docs/PLAYBOOK_*.md
+docs/APP_BLUEPRINT_ESTRUCTURA.md
+docs/*PHASE*_REPORT.md
+notebooks/_drafts/
+
+# Raw / Intermediate Data & Local Artifacts
+base_informativa/
+data/raw/
+data/interim/
+**/.pbi/
+

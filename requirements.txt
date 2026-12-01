@@ -1,0 +1,13 @@
+streamlit
+pandas
+numpy
+pyarrow
+scipy
+scikit-learn
+xgboost
+plotly
+fastapi
+uvicorn
+pydantic
+openpyxl
+pytest
