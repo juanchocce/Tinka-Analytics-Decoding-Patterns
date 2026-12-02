@@ -474,6 +474,131 @@ def inject_global_css(theme_mode: str = "light") -> None:
             color: var(--text-secondary);
             line-height: 1.5;
         }}
+        .finding-grid {{
+            display: grid;
+            grid-template-columns: repeat(auto-fit, minmax(310px, 1fr));
+            gap: 14px;
+            margin: 10px 0 20px 0;
+        }}
+        .finding-card {{
+            background-color: var(--bg-card);
+            border: 1px solid var(--border-color);
+            border-left: 5px solid var(--tinka-green);
+            border-radius: 10px;
+            padding: 15px 18px;
+            box-shadow: {t['shadow_card']};
+        }}
+        .finding-card.accent-gold {{ border-left-color: var(--tinka-gold); }}
+        .finding-card.accent-red {{ border-left-color: var(--tinka-red); }}
+        .finding-card.accent-blue {{ border-left-color: {t['accent_blue']}; }}
+        .finding-hdr {{
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            gap: 8px;
+            flex-wrap: wrap;
+            margin-bottom: 6px;
+        }}
+        .finding-title {{
+            font-size: 0.96rem;
+            font-weight: 800;
+            color: var(--text-primary);
+            margin: 0;
+        }}
+        .finding-metric {{
+            display: inline-block;
+            padding: 2px 9px;
+            border-radius: 999px;
+            font-size: 0.74rem;
+            font-weight: 800;
+            background-color: var(--tinka-green-bg);
+            color: var(--tinka-green-text);
+            border: 1px solid var(--tinka-green);
+        }}
+        .finding-metric.accent-gold {{
+            background-color: var(--tinka-gold-bg);
+            color: var(--tinka-gold-text);
+            border-color: var(--tinka-gold);
+        }}
+        .finding-metric.accent-red {{
+            background-color: var(--tinka-red-bg);
+            color: var(--tinka-red-text);
+            border-color: var(--tinka-red);
+        }}
+        .finding-metric.accent-blue {{
+            background-color: {pill_muted_bg};
+            color: var(--text-primary);
+            border-color: {t['accent_blue']};
+        }}
+        .finding-headline {{
+            font-size: 0.88rem;
+            font-weight: 800;
+            color: var(--tinka-green-text);
+            margin-bottom: 5px;
+        }}
+        .finding-headline.accent-gold {{ color: var(--tinka-gold-text); }}
+        .finding-headline.accent-red {{ color: var(--tinka-red-text); }}
+        .finding-headline.accent-blue {{ color: {t['accent_blue']}; }}
+        .finding-body {{
+            font-size: 0.85rem;
+            color: var(--text-secondary);
+            line-height: 1.54;
+            margin: 0;
+        }}
+        .myth-card {{
+            background-color: var(--bg-card);
+            border: 1px solid var(--border-color);
+            border-radius: 10px;
+            padding: 15px 18px;
+            margin-bottom: 12px;
+            box-shadow: {t['shadow_card']};
+        }}
+        .myth-q-row {{
+            display: flex;
+            align-items: center;
+            gap: 8px;
+            flex-wrap: wrap;
+            margin-bottom: 8px;
+        }}
+        .myth-badge {{
+            display: inline-block;
+            padding: 2px 9px;
+            border-radius: 6px;
+            font-size: 0.72rem;
+            font-weight: 800;
+            text-transform: uppercase;
+            letter-spacing: 0.04em;
+            background-color: var(--tinka-red-bg);
+            color: var(--tinka-red-text);
+            border: 1px solid var(--tinka-red);
+        }}
+        .myth-badge-gold {{
+            background-color: var(--tinka-gold-bg);
+            color: var(--tinka-gold-text);
+            border: 1px solid var(--tinka-gold);
+        }}
+        .myth-question {{
+            font-size: 0.96rem;
+            font-weight: 800;
+            color: var(--text-primary);
+        }}
+        .reality-row {{
+            background-color: var(--tinka-green-soft);
+            border-left: 4px solid var(--tinka-green);
+            border-radius: 6px;
+            padding: 10px 14px;
+            font-size: 0.86rem;
+            color: var(--text-primary);
+            line-height: 1.54;
+        }}
+        .reality-tag {{
+            font-weight: 800;
+            color: var(--tinka-green-text);
+            text-transform: uppercase;
+            font-size: 0.76rem;
+            letter-spacing: 0.03em;
+            margin-right: 6px;
+        }}
         .chart-hdr {{
             margin: 12px 0 4px 0;
         }}
@@ -789,3 +914,52 @@ def render_csv_download(
         mime="text/csv",
         key=key,
     )
+
+
+def render_executive_findings_grid(cards: list[dict[str, str]]) -> None:
+    """Render a responsive 2x2 executive grid of key findings (dual-theme compliant)."""
+    blocks = []
+    for c in cards:
+        accent = c.get("accent", "green")
+        accent_cls = f"accent-{accent}" if accent in {"gold", "red", "blue"} else ""
+        title_esc = html.escape(c["title"])
+        metric_esc = html.escape(c["metric"])
+        headline_esc = html.escape(c["headline"])
+        body_esc = html.escape(c["body"])
+        blocks.append(
+            f"<div class='finding-card {accent_cls}'>"
+            f"<div class='finding-hdr'>"
+            f"<span class='finding-title'>{title_esc}</span>"
+            f"<span class='finding-metric {accent_cls}'>{metric_esc}</span>"
+            f"</div>"
+            f"<div class='finding-headline {accent_cls}'>{headline_esc}</div>"
+            f"<p class='finding-body'>{body_esc}</p>"
+            f"</div>"
+        )
+    st.markdown(
+        _flat_html(f"<div class='finding-grid'>{''.join(blocks)}</div>"),
+        unsafe_allow_html=True,
+    )
+
+
+def render_myth_reality_cards(items: list[dict[str, str]]) -> None:
+    """Render structured Myth vs Reality cards backed by quantitative evidence."""
+    blocks = []
+    for item in items:
+        badge_cls = "myth-badge myth-badge-gold" if item.get("badge_style") == "gold" else "myth-badge"
+        badge_esc = html.escape(item.get("badge", "Mito"))
+        q_esc = html.escape(item["question"])
+        tag_esc = html.escape(item.get("reality_tag", "Realidad con datos:"))
+        ans_esc = html.escape(item["answer"])
+        blocks.append(
+            f"<div class='myth-card'>"
+            f"<div class='myth-q-row'>"
+            f"<span class='{badge_cls}'>{badge_esc}</span>"
+            f"<span class='myth-question'>{q_esc}</span>"
+            f"</div>"
+            f"<div class='reality-row'>"
+            f"<span class='reality-tag'>{tag_esc}</span> {ans_esc}"
+            f"</div>"
+            f"</div>"
+        )
+    st.markdown(_flat_html("".join(blocks)), unsafe_allow_html=True)

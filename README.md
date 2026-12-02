@@ -25,7 +25,7 @@ Su objetivo dual es demostrar:
 La interfaz en Streamlit cuenta con un **único interruptor compacto en la barra lateral** que alterna instantáneamente entre:
 - **Modo Claro Fintech (por defecto):** Fondo `#F3F5F8`, tarjetas `#FFFFFF`, Verde Tinka `#008F39`, Oro `#F5B800` y Rojo Carmesí `#D90429`.
 - **Modo Oscuro Pizarra:** Fondo `#0F1419`, tarjetas `#19212A`, Verde Esmeralda `#009B3A`, Oro Neón `#FFDE00` y Rojo Carmesí `#E30613`.
-- **Estándar UI/UX:** Cero `st.dataframe` crudos (100% tablas HTML centradas + leyenda + descarga `.csv` en `utf-8-sig`), encabezados dedicados fuera del canvas Plotly y caché versionado (`ASSET_CACHE_VERSION = "v2.1.0-dual-academy"`).
+- **Estándar UI/UX:** Cero `st.dataframe` crudos (100% tablas HTML centradas + leyenda + descarga `.csv` en `utf-8-sig`), encabezados dedicados fuera del canvas Plotly y caché versionado (`ASSET_CACHE_VERSION = "v2.2.0-executive-story"`).
 
 ---
 
@@ -51,16 +51,17 @@ La interfaz en Streamlit cuenta con un **único interruptor compacto en la barra
 
 ---
 
-## 📚 Mapa Pedagógico de la Plataforma (8 Módulos · 19 Lecciones)
+## 📚 Mapa Pedagógico de la Plataforma (9 Módulos · Pirámide Invertida · 19 Lecciones)
 
-1. **🎓 1. Academia DS: Glosario, Ecuaciones y Métricas:** 5 subcapítulos interactivos (4 niveles de madurez, 12 conceptos, Missing Data/Muestreo/Escalamiento, 12 ecuaciones en LaTeX, 12 hiperparámetros + 15 métricas, 9 árboles y 9 reducción de dimensionalidad).
-2. **🏠 2. Portada Ejecutiva y Ruta del Proyecto:** KPIs ejecutivos por régimen, bolillas CSS del último sorteo (`#1355`, `29/11/2026`), timeline de los 5 regímenes (`6/36 → 6/53`) y hoja de ruta.
+1. **🏠 1. Portada Ejecutiva: Veredicto en 60 Segundos *(Vista Inicial)*:** KPIs ejecutivos por régimen, bolillas CSS del último sorteo (`#1355`, `29/11/2026`), **4 tarjetas ejecutivas de hallazgos** (con explicación cotidiana entre paréntesis de cada término técnico), timeline de los 5 regímenes (`6/36 → 6/53`) y hoja de ruta.
+2. **🎓 2. Academia DS: Glosario, Ecuaciones y Métricas:** 5 subcapítulos interactivos (4 niveles de madurez, 12 conceptos, Missing Data/Muestreo/Escalamiento, 12 ecuaciones en LaTeX, 12 hiperparámetros + 15 métricas, 9 árboles y 9 reducción de dimensionalidad).
 3. **📊 3. Exploración Histórica (BI y Descriptiva):** Frecuencias ajustadas por exposición exacta, Teorema del Límite Central con FPC, Hipergeométrica sin reemplazo y combinatoria de consecutivos/Boliyapa.
 4. **🔬 4. Auditoría de Aleatoriedad y 12 Pruebas Estadísticas:** Matriz de aplicabilidad de las **12 pruebas estadísticas**, boxplots Miércoles vs Domingo y 4 regímenes, $\chi^2$ + Fisher, Wald-Wolfowitz, ACF + Ljung-Box, Entropía de Shannon y prueba anti-Falacia del Jugador.
 5. **🤖 5. Laboratorio ML: Clustering (DBSCAN) y Supervisado:** Selector **K-Means vs DBSCAN** sobre PCA 2D con 3 métricas de clustering, Isolation Forest, Lift, benchmark *Walk-Forward* de 5 folds + familias extendidas y explorador interactivo de **4 curvas de hiperparámetros**.
 6. **🧠 6. Deep Learning Real e Inferencia Bayesiana:** Curva de *overfitting* de 35 épocas reales y simulador interactivo Beta-Binomial con deslizador de fuerza de prior ($\kappa$).
 7. **🎲 7. Simulador Monte Carlo, Kelly y Auditor de Boleto:** Auditor personal de jugadas `6/53` conectado a `Isolation Forest` y al historial de `1,355` sorteos, cascada de jugadas múltiples, Monte Carlo hasta `100,000` sorteos y A/B Testing.
-8. **📘 8. Arquitectura, Model Cards y API REST:** Contratos `.parquet`, presupuesto cloud (**`199.25 KB` = `0.19 MB`** << `100 MB`) y documentación de los 4 endpoints FastAPI.
+8. **🏆 8. Síntesis Integral: Conclusiones de Todo el Estudio:** Tabla maestra de las **8 capas de evidencia** (de lo descriptivo al Deep Learning), **5 tarjetas Mito vs. Realidad** respaldadas con datos y gráfico comparativo dual (`ROC-AUC` y `Aciertos Top-6` frente al azar teórico `6/53`).
+9. **📘 9. Arquitectura, Model Cards y API REST:** Contratos `.parquet`, presupuesto cloud (**`199.25 KB` = `0.19 MB`** << `100 MB`) y documentación de los 4 endpoints FastAPI.
 
 ---
 

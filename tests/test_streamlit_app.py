@@ -1,4 +1,4 @@
-"""Automated UI Regression Gate (Streamlit AppTest Dual-Theme) & Cloud Deployment Hygiene Tests."""
+"""Automated UI Regression Gate (Streamlit AppTest Dual-Theme 9 Sections) & Hygiene Tests."""
 
 from __future__ import annotations
 
@@ -16,14 +16,15 @@ ROOT_DIR = Path(__file__).resolve().parents[1]
 APP_FILE = ROOT_DIR / "app" / "streamlit_app.py"
 
 SECTIONS = [
-    "🎓 1. Academia DS: Glosario, Ecuaciones y Métricas",
-    "🏠 2. Portada Ejecutiva y Ruta del Proyecto",
+    "🏠 1. Portada Ejecutiva: Veredicto en 60 Segundos",
+    "🎓 2. Academia DS: Glosario, Ecuaciones y Métricas",
     "📊 3. Exploración Histórica (BI y Descriptiva)",
     "🔬 4. Auditoría de Aleatoriedad y 12 Pruebas Estadísticas",
     "🤖 5. Laboratorio ML: Clustering (DBSCAN) y Supervisado",
     "🧠 6. Deep Learning Real e Inferencia Bayesiana",
     "🎲 7. Simulador Monte Carlo, Kelly y Auditor de Boleto",
-    "📘 8. Arquitectura, Model Cards y API REST",
+    "🏆 8. Síntesis Integral: Conclusiones de Todo el Estudio",
+    "📘 9. Arquitectura, Model Cards y API REST",
 ]
 
 
@@ -46,12 +47,14 @@ def _assert_no_escaped_html(at: AppTest, context_label: str) -> None:
                 pytest.fail(f"HTML indentado >=4 espacios en {context_label}: {line[:80]}")
 
 
-def test_apptest_all_8_sections_light_and_dark_themes_zero_exceptions() -> None:
+def test_apptest_all_9_sections_light_and_dark_themes_zero_exceptions() -> None:
     at = AppTest.from_file(str(APP_FILE), default_timeout=60)
     at.run()
 
-    # 1. Default theme must be Light Fintech ("light")
+    # 1. Default view must be Portada Ejecutiva (Inverted Pyramid) in Light Fintech mode
     assert at.session_state["theme_mode"] == "light"
+    assert at.sidebar.radio(key="sidebar_nav_radio").value == SECTIONS[0]
+
     for section in SECTIONS:
         at.sidebar.radio(key="sidebar_nav_radio").set_value(section).run()
         assert len(at.exception) == 0, f"Excepción en Light / {section}: {at.exception}"
@@ -72,8 +75,8 @@ def test_apptest_interactive_academy_dbscan_and_hyperparameters() -> None:
     at = AppTest.from_file(str(APP_FILE), default_timeout=60)
     at.run()
 
-    # Traverse all 5 Academia DS sub-chapters (including 12 LaTeX equations)
-    at.sidebar.radio(key="sidebar_nav_radio").set_value(SECTIONS[0]).run()
+    # Traverse all 5 Academia DS sub-chapters (Section 2, including 12 LaTeX equations)
+    at.sidebar.radio(key="sidebar_nav_radio").set_value(SECTIONS[1]).run()
     academy_options = list(at.radio(key="academy_block_radio").options)
     assert len(academy_options) == 5
     for opt in academy_options:
@@ -112,7 +115,7 @@ def test_apptest_scope_switching_all_and_moderna_zero_exceptions() -> None:
         assert len(at.error) == 0, f"Error UI en alcance {scope_id}: {at.error}"
         _assert_no_escaped_html(at, f"Scope {scope_id} - Portada")
 
-        for section in (SECTIONS[2], SECTIONS[3], SECTIONS[5]):
+        for section in (SECTIONS[2], SECTIONS[3], SECTIONS[5], SECTIONS[7]):
             at.sidebar.radio(key="sidebar_nav_radio").set_value(section).run()
             assert len(at.exception) == 0, f"Excepción en {scope_id} / {section}: {at.exception}"
             assert len(at.error) == 0, f"Error en {scope_id} / {section}: {at.error}"
@@ -126,7 +129,7 @@ def test_app_standards_zero_st_dataframe_19_lessons_dual_theme_and_cache() -> No
     combined = app_src + "\n" + theme_src
 
     assert "st.dataframe(" not in combined, "Prohibido usar st.dataframe en app/"
-    assert 'ASSET_CACHE_VERSION = "v2.1.0-dual-academy"' in app_src
+    assert 'ASSET_CACHE_VERSION = "v2.2.0-executive-story"' in app_src
     assert 'key="theme_toggle_btn"' in app_src
     assert 'base = "light"' in config_toml
     assert "#008F39" in config_toml
@@ -147,6 +150,14 @@ def test_app_standards_zero_st_dataframe_19_lessons_dual_theme_and_cache() -> No
 
 def test_cloud_deployment_weight_legacy_cleanup_and_git_hygiene() -> None:
     assert not (ROOT_DIR / "tinka-analytics").exists(), "Carpeta legada tinka-analytics/ aún existe"
+
+    # Zero loose logo PNG files in repository root
+    loose_logos = [
+        p.name
+        for p in ROOT_DIR.glob("*.png")
+        if "logo" in p.name.lower() or "tinka" in p.name.lower()
+    ]
+    assert loose_logos == [], f"Logos sueltos detectados en la raíz: {loose_logos}"
 
     processed_bytes = sum(
         p.stat().st_size for p in (ROOT_DIR / "data" / "processed").glob("*.parquet")

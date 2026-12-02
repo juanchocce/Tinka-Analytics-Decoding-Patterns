@@ -34,8 +34,10 @@ from app.ui_theme import (
     render_centered_table,
     render_chart_header,
     render_csv_download,
+    render_executive_findings_grid,
     render_hero,
     render_kpi_row,
+    render_myth_reality_cards,
     render_pedagogy_card,
     render_table_legend,
     render_tinka_balls,
@@ -63,17 +65,18 @@ from src.simulation.monte_carlo_risk import (
 from src.utils.pedagogy_registry import DATA_SCIENCE_ACADEMY, build_dynamic_lesson
 
 
-ASSET_CACHE_VERSION = "v2.1.0-dual-academy"
+ASSET_CACHE_VERSION = "v2.2.0-executive-story"
 
 SECTIONS = [
-    "🎓 1. Academia DS: Glosario, Ecuaciones y Métricas",
-    "🏠 2. Portada Ejecutiva y Ruta del Proyecto",
+    "🏠 1. Portada Ejecutiva: Veredicto en 60 Segundos",
+    "🎓 2. Academia DS: Glosario, Ecuaciones y Métricas",
     "📊 3. Exploración Histórica (BI y Descriptiva)",
     "🔬 4. Auditoría de Aleatoriedad y 12 Pruebas Estadísticas",
     "🤖 5. Laboratorio ML: Clustering (DBSCAN) y Supervisado",
     "🧠 6. Deep Learning Real e Inferencia Bayesiana",
     "🎲 7. Simulador Monte Carlo, Kelly y Auditor de Boleto",
-    "📘 8. Arquitectura, Model Cards y API REST",
+    "🏆 8. Síntesis Integral: Conclusiones de Todo el Estudio",
+    "📘 9. Arquitectura, Model Cards y API REST",
 ]
 
 
@@ -211,7 +214,7 @@ with st.sidebar:
     selected_section = st.radio(
         "Ruta Progresiva (Manual DS & ML)",
         options=SECTIONS,
-        index=1,
+        index=0,
         key="sidebar_nav_radio",
     )
 
@@ -223,7 +226,7 @@ with st.sidebar:
             Systems Engineer &amp; Data Scientist<br/>
             <a href="https://github.com/juanchocce" target="_blank">GitHub</a> &nbsp;·&nbsp;
             <a href="https://juanchocce.github.io/" target="_blank">Portafolio Web</a><br/>
-            <span>Versión v2.1 · 1,355 sorteos · 19 lecciones</span>
+            <span>Versión v2.2 · 9 módulos · 1,355 sorteos · 19 lecciones</span>
             </div>
             """
         ),
@@ -240,10 +243,10 @@ odds_active = get_exact_odds_table(
 
 
 # ---------------------------------------------------------------------------
-# SECTION 1: ACADEMIA DS — GLOSARIO, ECUACIONES, HIPERPARÁMETROS Y MÉTRICAS
+# SECTION 2: ACADEMIA DS — GLOSARIO, ECUACIONES, HIPERPARÁMETROS Y MÉTRICAS
 # ---------------------------------------------------------------------------
 
-def render_section_1_academy() -> None:
+def render_section_2_academy() -> None:
     render_hero(
         title="Academia DS: Glosario Fundamental, Ecuaciones, Hiperparámetros y Métricas",
         subtitle=(
@@ -384,28 +387,28 @@ def render_section_1_academy() -> None:
 
 
 # ---------------------------------------------------------------------------
-# SECTION 2: PORTADA EJECUTIVA Y RUTA DEL PROYECTO
+# SECTION 1: PORTADA EJECUTIVA — VEREDICTO EN 60 SEGUNDOS
 # ---------------------------------------------------------------------------
 
-def render_section_2_home() -> None:
+def render_section_1_home() -> None:
     render_hero(
-        title="¿Se puede predecir La Tinka? Auditoría Estadística, Machine Learning y Simulación de Riesgos de 1,355 Sorteos",
+        title="¿Se puede predecir La Tinka? Veredicto en 60 Segundos tras Auditar 1,355 Sorteos",
         subtitle=(
-            "Manual práctico interactivo de Ciencia de Datos bajo la filosofía de 'Honestidad Brutal': "
-            "auditamos 32 años de historia real (1994–Noviembre 2026) a través de sus 5 regímenes "
-            "(6/36 hasta el vigente 6/53) para demostrar qué técnicas generan valor en empresas y por qué "
-            "ningún algoritmo puede vencer un proceso estocástico limpio."
+            "Manual práctico interactivo de Data Science, Machine Learning y Gestión de Riesgos bajo la "
+            "filosofía de 'Honestidad Brutal': auditamos 32 años de historia real (1994–Noviembre 2026) "
+            "a través de sus 5 regímenes (6/36 hasta el vigente 6/53) para mostrar qué técnicas generan "
+            "valor real en empresas y por qué ningún algoritmo vence a un sistema estocástico justo."
         ),
         badges=[
-            "Honestidad Brutal",
+            "Veredicto en 60 Segundos",
             f"Alcance: {scope_meta['label']}",
-            "19 Lecciones Prácticas",
+            "9 Módulos · 19 Lecciones",
             "0% Data Leakage",
         ],
     )
 
     chi_p = scope_audit["chi_cuadrado"]["p_value"]
-    veredicto_chi = "Uniforme (No se rechaza H0)" if chi_p >= 0.05 else "Revisar efecto"
+    veredicto_chi = "Uniforme (no se rechaza azar)" if chi_p >= 0.05 else "Revisar efecto"
 
     render_kpi_row([
         {
@@ -421,7 +424,7 @@ def render_section_2_home() -> None:
             "accent": "gold",
         },
         {
-            "label": "Uniformidad Chi-Cuadrado (p)",
+            "label": "Uniformidad Chi-Cuadrado (Valor p)",
             "value": f"{chi_p:.4f}",
             "delta": veredicto_chi,
             "accent": "green",
@@ -429,7 +432,7 @@ def render_section_2_home() -> None:
         {
             "label": f"ROI Esperado (6/{scope_meta['k_max']}, Pozo S/ 4M)",
             "value": f"{odds_active['roi_esperado_pct']:.2f}%",
-            "delta": f"EV bruto S/ {odds_active['valor_esperado_bruto']:.2f} por boleto de S/ 5",
+            "delta": f"Retorno bruto S/ {odds_active['valor_esperado_bruto']:.2f} por boleto de S/ 5",
             "accent": "red",
         },
     ])
@@ -440,6 +443,72 @@ def render_section_2_home() -> None:
         yapa=int(last_draw["yapa"]) if pd.notna(last_draw["yapa"]) else None,
         label=f"Último Sorteo Registrado · Sorteo #{int(last_draw['Sorteo'])} ({last_draw['Fecha'].strftime('%d/%m/%Y')} · Régimen 6/53):",
     )
+
+    # 4 Executive Finding Cards (Veredicto en 60 segundos con explicación cotidiana entre paréntesis)
+    st.markdown("### 🔎 ¿Qué descubrimos tras auditar 1,355 sorteos con Estadística, ML y Deep Learning?")
+    audit_6_53 = compute_scope_audit_cached("REGIMEN_5_6_53", ASSET_CACHE_VERSION)
+    odds_6_53 = get_exact_odds_table(
+        universo_k=DEFAULT_UNIVERSO_K,
+        pozo_millonario=DEFAULT_JACKPOT_PEN,
+        costo_jugada=OFFICIAL_SIMPLE_COST_PEN,
+    )
+    nn_art = ml_artifacts["track3_neural"]
+    chi_p_53 = audit_6_53["chi_cuadrado"]["p_value"]
+    ent_pct_53 = audit_6_53["entropia_shannon"]["eficiencia_entropica_pct"]
+
+    render_executive_findings_grid([
+        {
+            "title": "1. Estadística & 12 Pruebas de Hipótesis",
+            "metric": f"p = {chi_p_53:.4f} en 6/53",
+            "headline": "Equidad confirmada: el bolillero no tiene sesgos ni memoria.",
+            "accent": "green",
+            "body": (
+                f"El Valor p (probabilidad de obtener estos resultados si el sorteo fuera 100% azar) "
+                f"es altísimo ({chi_p_53:.4f}), y la Entropía de Shannon (medida de desorden e "
+                f"impredecibilidad) alcanza el {ent_pct_53:.2f}% del máximo posible. Ni el día del "
+                f"sorteo (miércoles vs. domingo, p = 0.3937) ni el historial previo alteran las probabilidades."
+            ),
+        },
+        {
+            "title": "2. Machine Learning Supervisado & No Supervisado",
+            "metric": "ROC-AUC ≈ 0.50",
+            "headline": "Ningún algoritmo predictivo logra vencer al azar teórico.",
+            "accent": "blue",
+            "body": (
+                "Al evaluar Regresión Logística, Random Forest, XGBoost y SVM mediante validación "
+                "temporal Walk-Forward (entrenar en el pasado y probar estrictamente en el futuro sin "
+                "filtrar datos), ninguno supera al modelo nulo uniforme (6/53 = 11.32%) en Log-Loss "
+                "(error de calibración de probabilidades). En DBSCAN y K-Means (agrupamiento no "
+                "supervisado), los sorteos forman una nube continua sin 'clústeres secretos'."
+            ),
+        },
+        {
+            "title": "3. Deep Learning Real (MLP Secuencial)",
+            "metric": f"Train {nn_art['epoch_final_train_loss']:.3f} vs Val {nn_art['epoch_final_val_loss']:.3f}",
+            "headline": "El peligro real del sobreajuste cuando no existe señal.",
+            "accent": "red",
+            "body": (
+                f"Al entrenar una red neuronal real durante {nn_art['n_epochs']} épocas (ciclos "
+                f"completos de aprendizaje sobre el historial), el modelo memoriza los sorteos pasados "
+                f"(Overfitting o sobreajuste, bajando su error interno a {nn_art['epoch_final_train_loss']:.4f}), "
+                f"pero su error al predecir sorteos nuevos empeora más de 4 veces ({nn_art['epoch_final_val_loss']:.4f}) "
+                f"frente al piso irreducible del azar ({nn_art['theoretical_bce_floor_6_53']:.4f})."
+            ),
+        },
+        {
+            "title": "4. Simulación Monte Carlo, Kelly y A/B Testing",
+            "metric": f"ROI = {odds_6_53['roi_esperado_pct']:.2f}%",
+            "headline": "Las matemáticas protegen tu capital frente a estrategias engañosas.",
+            "accent": "gold",
+            "body": (
+                f"Con {odds_6_53['combinaciones_totales']:,} combinaciones posibles en 6/53, el ROI "
+                f"Esperado (retorno promedio por cada sol apostado) es {odds_6_53['roi_esperado_pct']:.2f}%. "
+                f"Tanto el Criterio de Kelly (fórmula matemática para decidir cuánto capital arriesgar: "
+                f"f* = 0.0%) como un experimento A/B Testing (comparación controlada de estrategias en "
+                f"500 sorteos) demuestran que jugar bolillas 'calientes' o 'atrasadas' rinde igual que el azar."
+            ),
+        },
+    ])
 
     reg_df = (
         df_sorteos.groupby(["regimen_id", "regimen_label", "universo_k"], as_index=False)
@@ -497,20 +566,21 @@ def render_section_2_home() -> None:
     })
     render_csv_download(reg_display, "tinka_regimenes_historicos.csv", "⬇️ Descargar tabla de regímenes (.csv)", key="dl_home_regimes")
 
-    st.markdown("### 🧭 Mapa Pedagógico del Curso Práctico (8 Módulos · 19 Lecciones)")
+    st.markdown("### 🧭 Mapa Pedagógico del Curso Práctico (9 Módulos · 19 Lecciones)")
     roadmap_df = pd.DataFrame([
-        {"Módulo": "1. Academia DS", "Taxonomía": "Fundamentos & Referencia", "Técnicas Clave": "4 niveles, 12 conceptos, MCAR/MAR/MNAR, 12 ecuaciones, 15 métricas", "Aplicación en Empresas": "Base común para equipos de datos y negocio"},
-        {"Módulo": "2. Portada Ejecutiva", "Taxonomía": "Contexto & Gobernanza", "Técnicas Clave": "5 regímenes (6/36→6/53), KPIs y último sorteo auditado", "Aplicación en Empresas": "Resumen C-Level con métricas verificables"},
+        {"Módulo": "1. Portada Ejecutiva", "Taxonomía": "Veredicto en 60s", "Técnicas Clave": "4 hallazgos integrales, 5 regímenes (6/36→6/53) y último sorteo", "Aplicación en Empresas": "Resumen C-Level orientado a decisiones"},
+        {"Módulo": "2. Academia DS", "Taxonomía": "Fundamentos & Referencia", "Técnicas Clave": "4 niveles, 12 conceptos, MCAR/MAR/MNAR, 12 ecuaciones, 15 métricas", "Aplicación en Empresas": "Glosario común para perfiles técnicos y negocio"},
         {"Módulo": "3. Exploración Histórica", "Taxonomía": "Estadística Descriptiva", "Técnicas Clave": "Exposición exacta, TLC+FPC, Hipergeométrica, Vandermonde", "Aplicación en Empresas": "Rotación SKU, Six Sigma y control de lotes"},
         {"Módulo": "4. Auditoría & 12 Pruebas", "Taxonomía": "Inferencia & Información", "Técnicas Clave": "Chi²/Fisher, 12 pruebas (aplican 10 / no 2), Shannon, Gaps", "Aplicación en Empresas": "Auditoría RNG, ruido blanco y MTBF"},
         {"Módulo": "5. Laboratorio ML", "Taxonomía": "Clustering & Supervisado", "Técnicas Clave": "K-Means vs DBSCAN (3 métricas), Walk-Forward, 4 curvas hiperparámetros", "Aplicación en Empresas": "Segmentación, anomalías y tuning Sesgo–Varianza"},
-        {"Módulo": "6. Deep Learning & Bayes", "Taxonomía": "DL Real & Bayesiano", "Técnicas Clave": "MLP 35 épocas reales, Beta-Binomial, Savage-Dickey BF", "Aplicación en Empresas": "Diagnóstico Overfitting y conversión A/B"},
+        {"Módulo": "6. Deep Learning & Bayes", "Taxonomía": "DL Real & Bayesiano", "Técnicas Clave": "MLP 35 épocas reales, Beta-Binomial, Factor de Bayes Savage-Dickey", "Aplicación en Empresas": "Diagnóstico Overfitting y conversión A/B"},
         {"Módulo": "7. Simulación & Riesgo", "Taxonomía": "Estocástica & Optimización", "Técnicas Clave": "Cascada múltiple, Monte Carlo 100k, Kelly, A/B Testing, Auditor", "Aplicación en Empresas": "VaR financiero, gestión de bankroll y pricing"},
-        {"Módulo": "8. Ingeniería & API", "Taxonomía": "MLOps & Arquitectura", "Técnicas Clave": "Parquet, Joblib, FastAPI + Pydantic v2, Pytest + AppTest", "Aplicación en Empresas": "Despliegue Cloud productivo y CI"},
+        {"Módulo": "8. Síntesis Integral", "Taxonomía": "Conclusiones & Mitos", "Técnicas Clave": "Tabla maestra de 8 etapas, 5 Mitos vs Realidad y comparativa AUC/Hits", "Aplicación en Empresas": "Storytelling ejecutivo y transferencia a negocio"},
+        {"Módulo": "9. Ingeniería & API", "Taxonomía": "MLOps & Arquitectura", "Técnicas Clave": "Parquet, Joblib, FastAPI + Pydantic v2, Pytest + AppTest Dual", "Aplicación en Empresas": "Despliegue Cloud productivo (< 0.20 MB) y CI"},
     ])
     render_centered_table(roadmap_df, max_rows=10, highlight_cols=["Módulo", "Taxonomía"])
-    render_table_legend({"Navegación": "Recorre el menú vertical de la barra lateral de arriba hacia abajo para avanzar de lo intuitivo a lo avanzado."})
-    render_csv_download(roadmap_df, "tinka_ruta_aprendizaje_8modulos.csv", "⬇️ Descargar mapa pedagógico (.csv)", key="dl_home_roadmap")
+    render_table_legend({"Pirámide Invertida": "Comienza con el veredicto en 60 segundos (Sec. 1), profundiza según tu interés (Sec. 2–7) y cierra con la Síntesis Integral (Sec. 8)."})
+    render_csv_download(roadmap_df, "tinka_ruta_aprendizaje_9modulos.csv", "⬇️ Descargar mapa pedagógico (.csv)", key="dl_home_roadmap")
 
 
 # ---------------------------------------------------------------------------
@@ -1296,10 +1366,274 @@ def render_section_7_simulation() -> None:
 
 
 # ---------------------------------------------------------------------------
-# SECTION 8: ARQUITECTURA, MODEL CARDS Y API REST
+# SECTION 8: SÍNTESIS INTEGRAL — CONCLUSIONES DE TODO EL ESTUDIO
 # ---------------------------------------------------------------------------
 
-def render_section_8_architecture() -> None:
+def render_section_8_synthesis() -> None:
+    render_hero(
+        title="Síntesis Integral: Conclusiones Científicas de 32 Años de Datos (1994 – Nov 2026)",
+        subtitle=(
+            "Integración ejecutiva de las 8 capas de evidencia del proyecto —desde estadística descriptiva "
+            "hasta Deep Learning y simulación de riesgo— traduciendo cada métrica técnica a lenguaje claro "
+            "para responder mitos comunes y mostrar el valor real del rigor en Ciencia de Datos."
+        ),
+        badges=["Cierre Científico", "8 Capas de Evidencia", "5 Mitos Refutados", "Comparativa vs Azar"],
+    )
+
+    audit_53 = compute_scope_audit_cached("REGIMEN_5_6_53", ASSET_CACHE_VERSION)
+    audit_all = compute_scope_audit_cached("ALL", ASSET_CACHE_VERSION)
+    ab_res = compute_ab_test_cached(ASSET_CACHE_VERSION)
+    bayes_53 = compute_bayesian_cached("REGIMEN_5_6_53", 50.0, ASSET_CACHE_VERSION)
+    odds_53 = get_exact_odds_table(
+        universo_k=DEFAULT_UNIVERSO_K,
+        pozo_millonario=DEFAULT_JACKPOT_PEN,
+        costo_jugada=OFFICIAL_SIMPLE_COST_PEN,
+    )
+
+    unsup = ml_artifacts["track1_unsupervised"]
+    km = unsup["pca_kmeans"]
+    db = unsup["dbscan"]
+    sup_wf = ml_artifacts["track2_supervised"]["summary_walkforward_df"]
+    sup_f5 = ml_artifacts["track2_supervised"]["fold5_vigente_df"]
+    ext_df = ml_artifacts["track5_hyperparameters"]["extended_benchmark_df"]
+    nn = ml_artifacts["track3_neural"]
+
+    top_gap_53 = audit_53["rezagos_falacia_jugador"]["gaps_df"].iloc[0]
+    corr_all = audit_all["rezagos_falacia_jugador"]["correlacion_rezago_vs_siguiente"]
+    p_corr_all = audit_all["rezagos_falacia_jugador"]["p_valor_correlacion"]
+    ab_sum = ab_res["summary_df"].set_index("estrategia")
+    hits_ctrl = float(ab_sum.loc["Grupo A (Control): Aleatorio Puro", "aciertos_promedio"])
+    hits_hot = float(ab_sum.loc["Grupo B: Top-6 Calientes (6/53)", "aciertos_promedio"])
+    p_hot = float(ab_sum.loc["Grupo B: Top-6 Calientes (6/53)", "p_valor_welch_hits"])
+
+    # Bloque A — Tabla Maestra de Evidencia (8 Etapas)
+    st.markdown("### 📋 Bloque A — Tabla Maestra de Evidencia (De lo Descriptivo al Deep Learning)")
+    master_df = pd.DataFrame([
+        {
+            "Etapa / Paradigma": "1. Estadística Descriptiva",
+            "Herramienta Matemática (con definición simple)": "Exposición exacta, TLC con FPC (campana ajustada sin reemplazo) e Hipergeométrica (probabilidad de pares/impares sin devolver bolillas)",
+            "Resultado Real Obtenido (Corte Nov 2026)": f"1,355 sorteos en 5 eras (6/36 → 6/53); suma media 6/53 = {audit_53['suma_campana']['media_obs']:.2f} vs teórico {audit_53['suma_campana']['media_teorica']:.2f}",
+            "¿Qué significa en lenguaje sencillo?": "La distribución de sumas, pares/impares y consecutivos calza exactamente con un bolillero físico equilibrado.",
+            "Veredicto": "Equilibrio Confirmado",
+        },
+        {
+            "Etapa / Paradigma": "2. Pruebas de Uniformidad χ² y Fisher",
+            "Herramienta Matemática (con definición simple)": "Chi-Cuadrado (mide si unas bolillas salen más de lo esperado), Combinación de Fisher (une 4 eras) y 12 Pruebas (t, ANOVA, Kruskal, Levene)",
+            "Resultado Real Obtenido (Corte Nov 2026)": f"χ² 6/53 p = {audit_53['chi_cuadrado']['p_value']:.4f} | Fisher ALL p = {audit_all['chi_cuadrado']['p_value']:.4f} | Miércoles vs Domingo p = 0.3937",
+            "¿Qué significa en lenguaje sencillo?": "El Valor p (probabilidad de ver estas diferencias solo por azar) es alto: ninguna bolilla ni día de sorteo tiene ventaja.",
+            "Veredicto": "Sin Sesgo de Uniformidad",
+        },
+        {
+            "Etapa / Paradigma": "3. Independencia Temporal y Rezagos",
+            "Herramienta Matemática (con definición simple)": "Wald-Wolfowitz (rachas), Ljung-Box (autocorrelación serial), Entropía de Shannon (desorden máximo) y análisis causal de rezagos (gaps)",
+            "Resultado Real Obtenido (Corte Nov 2026)": f"Entropía 6/53 = {audit_53['entropia_shannon']['eficiencia_entropica_pct']:.2f}% (ALL {audit_all['entropia_shannon']['eficiencia_entropica_pct']:.2f}%) | Ljung-Box p = {audit_53['rachas_autocorrelacion']['lb_pvalue']:.4f} | Correlación rezago r = {corr_all:+.5f}",
+            "¿Qué significa en lenguaje sencillo?": "El bolillero no tiene memoria: saber qué salió la semana pasada o cuánto atraso lleva un número aporta cero información.",
+            "Veredicto": "Ruido Blanco Sin Memoria",
+        },
+        {
+            "Etapa / Paradigma": "4. Clustering K-Means y DBSCAN",
+            "Herramienta Matemática (con definición simple)": "PCA 2D (proyección geométrica), K-Means (partición esférica), DBSCAN (agrupamiento por densidad) e Isolation Forest (detector de rarezas)",
+            "Resultado Real Obtenido (Corte Nov 2026)": f"K-Means Silhouette = {km['silhouette_score']:.4f} | DBSCAN: {db['pct_core_points']:.2f}% núcleo, {db['pct_noise_points']:.2f}% ruido (55 sorteos, incl. #602)",
+            "¿Qué significa en lenguaje sencillo?": "Los sorteos forman una sola nube continua sin 'clústeres secretos'; solo existen combinaciones extremas aisladas por azar.",
+            "Veredicto": "Sin Patrones Ocultos",
+        },
+        {
+            "Etapa / Paradigma": "5. ML Supervisado Walk-Forward",
+            "Herramienta Matemática (con definición simple)": "Validación Walk-Forward (entrenar en pasado y probar en futuro sin fuga), Log-Loss (error probabilístico) y ROC-AUC (capacidad de separar aciertos)",
+            "Resultado Real Obtenido (Corte Nov 2026)": f"5 Folds WF: Modelo Nulo Log-Loss = 0.37485 vence a LogReg (0.37507), RF (0.37525) y XGBoost (0.37517); ROC-AUC ≈ 0.50",
+            "¿Qué significa en lenguaje sencillo?": "Sin Data Leakage (fuga del futuro), ningún algoritmo tabular supera a predecir siempre la probabilidad plana 6/K.",
+            "Veredicto": "Nulo Teórico Invicto",
+        },
+        {
+            "Etapa / Paradigma": "6. Red Neuronal Secuencial (35 Épocas)",
+            "Herramienta Matemática (con definición simple)": "MLP Secuencial (red neuronal con ventana de 10 sorteos) medida contra el piso teórico BCE (entropía binaria irreducible)",
+            "Resultado Real Obtenido (Corte Nov 2026)": f"Época 35: Train Loss = {nn['epoch_final_train_loss']:.4f} vs Val Loss OOT = {nn['epoch_final_val_loss']:.4f} (>4× peor que piso {nn['theoretical_bce_floor_6_53']:.4f})",
+            "¿Qué significa en lenguaje sencillo?": "La red aprende de memoria el pasado (Overfitting o sobreajuste), pero al enfrentarse a sorteos nuevos falla peor que lanzar una moneda.",
+            "Veredicto": "Overfitting Empírico",
+        },
+        {
+            "Etapa / Paradigma": "7. Inferencia Bayesiana Beta-Binomial",
+            "Herramienta Matemática (con definición simple)": "Actualización Bayesiana Conjugada (combina creencia inicial con datos reales) y Factor de Bayes BF_01 (evidencia a favor de la equidad)",
+            "Resultado Real Obtenido (Corte Nov 2026)": f"6/53 (κ=50): 100% de intervalos creíbles al 95% cubren 11.32% | BF_01 mediano = {bayes_53['bf01_mediano']:.2f} (ALL: 3.35)",
+            "¿Qué significa en lenguaje sencillo?": "La evidencia estadística respalda activamente que todas las bolillas tienen la misma probabilidad real de salir (6/53).",
+            "Veredicto": "Evidencia a Favor de H0",
+        },
+        {
+            "Etapa / Paradigma": "8. Monte Carlo, Kelly y A/B Testing",
+            "Herramienta Matemática (con definición simple)": "Combinatoria exacta 6/53, Monte Carlo (miles de simulaciones), Criterio de Kelly (fracción óptima a apostar) y A/B Testing (experimento controlado)",
+            "Resultado Real Obtenido (Corte Nov 2026)": f"EV bruto = S/ {odds_53['valor_esperado_bruto']:.2f} | ROI = {odds_53['roi_esperado_pct']:.2f}% | Kelly f* = 0.0% | A/B p > 0.39 en todas las estrategias",
+            "¿Qué significa en lenguaje sencillo?": "Por cada S/ 5 apostados se recuperan en promedio S/ 0.56; ninguna táctica de selección cambia el retorno negativo.",
+            "Veredicto": "Kelly = 0% (No Apostar)",
+        },
+    ])
+    render_centered_table(master_df, max_rows=10, highlight_cols=["Etapa / Paradigma", "Veredicto"])
+    render_table_legend({
+        "Filosofía Honestidad Brutal": "Las 8 capas independientes convergen a la misma conclusión científica: La Tinka es un proceso estocástico justo e impredecible.",
+    })
+    render_csv_download(master_df, "sintesis_maestra_8_etapas_tinka.csv", "⬇️ Descargar tabla maestra de evidencia (.csv)", key="dl_s8_master")
+
+    st.markdown("---")
+    # Bloque B — Mito vs. Realidad (5 Preguntas Frecuentes)
+    st.markdown("### 💡 Bloque B — Mito vs. Realidad: 5 Preguntas Frecuentes Respondidas con Datos")
+    render_myth_reality_cards([
+        {
+            "badge": "Mito #1",
+            "question": "¿Conviene jugar las bolillas que más salen ('números calientes')?",
+            "reality_tag": "Refutado por A/B Testing:",
+            "answer": (
+                f"Al simular 500 sorteos replicados 200 veces (A/B Testing: experimento controlado "
+                f"contra un grupo de control), elegir el Top-6 de bolillas 'calientes' obtuvo {hits_hot:.4f} "
+                f"aciertos promedio por sorteo frente a {hits_ctrl:.4f} del azar puro (Valor p = {p_hot:.4f}, "
+                f"empate estadístico total). Las rachas pasadas son ruido muestral, no una ventaja futura."
+            ),
+        },
+        {
+            "badge": "Mito #2",
+            "question": f"¿Si una bolilla lleva {int(top_gap_53['rezago_actual'])} sorteos sin salir (como la #{int(top_gap_53['bolilla'])} en 6/53), ya 'le toca' salir?",
+            "reality_tag": "Refutado (Falacia del Jugador):",
+            "answer": (
+                f"Creer que el azar 'compensa' los atrasos se llama Falacia del Jugador (confundir "
+                f"promedios de largo plazo con memoria física). Sobre 62,414 pares históricos reales "
+                f"antes de cada sorteo, la correlación entre el atraso previo y salir en el sorteo "
+                f"siguiente es r = {corr_all:+.5f} (Valor p = {p_corr_all:.4f}): exactamente cero. "
+                f"La bolilla #{int(top_gap_53['bolilla'])} sigue teniendo el mismo 11.32% (6/53) que cualquier otra."
+            ),
+        },
+        {
+            "badge": "Mito #3",
+            "question": "¿Una Inteligencia Artificial o Red Neuronal puede encontrar patrones ocultos en los sorteos?",
+            "reality_tag": "Refutado por Walk-Forward y Deep Learning Real:",
+            "answer": (
+                f"Evaluamos 9 familias de algoritmos con validación temporal Walk-Forward (probar "
+                f"estrictamente en el futuro para evitar Data Leakage o fuga de datos) y una red "
+                f"neuronal real de {nn['n_epochs']} épocas. Cuando no existe señal causal en los datos, "
+                f"aumentar la complejidad del modelo solo produce Overfitting (memorización de ruido): "
+                f"su error en entrenamiento cae a {nn['epoch_final_train_loss']:.4f}, pero su error real "
+                f"en sorteos nuevos explota a {nn['epoch_final_val_loss']:.4f}."
+            ),
+        },
+        {
+            "badge": "Mito #4",
+            "question": "¿Comprar jugadas múltiples (8, 10 o 12 números) mejora la rentabilidad?",
+            "reality_tag": "Refutado por Combinatoria Exacta:",
+            "answer": (
+                f"Una jugada múltiple equivale a comprar simultáneamente C(m, 6) boletos simples "
+                f"(por ejemplo, 28 boletos con 8 números o 210 boletos con 10 números). Aunque aumenta "
+                f"la probabilidad de cobrar premios menores en cascada, multiplica el costo y el valor "
+                f"esperado en la misma proporción exacta, manteniendo el ROI Esperado (retorno promedio "
+                f"por sol apostado) idéntico en {odds_53['roi_esperado_pct']:.2f}%."
+            ),
+        },
+        {
+            "badge": "Valor Profesional",
+            "badge_style": "gold",
+            "question": "¿Para qué sirve entonces aplicar Data Science y Machine Learning a La Tinka?",
+            "reality_tag": "Transferencia Directa al Negocio:",
+            "answer": (
+                "En industria, la mitad del éxito en Ciencia de Datos consiste en saber cuándo NO "
+                "existe señal antes de quemar presupuesto en modelos complejos. Este proyecto demuestra "
+                "cómo auditar integridad estadística, blindar pipelines contra Data Leakage (fuga de "
+                "datos del futuro al pasado), diagnosticar Overfitting (sobreajuste), calibrar "
+                "incertidumbre bayesiana y cuantificar riesgo financiero (Criterio de Kelly y Monte Carlo) "
+                "antes de asignar capital."
+            ),
+        },
+    ])
+
+    st.markdown("---")
+    # Bloque C — Gráfico Resumen Comparativo (ROC-AUC y Aciertos Top-6 vs Azar)
+    st.markdown("### 📊 Bloque C — Rendimiento Predictivo Real vs. Azar Teórico (`6/53`)")
+
+    wf_idx = sup_wf.set_index("modelo")
+    f5_idx = sup_f5.set_index("modelo")
+    ext_idx = ext_df.set_index("modelo")
+
+    auc_df = pd.DataFrame([
+        {"Modelo": "Azar Teórico (6/53)", "ROC_AUC": 0.50000, "Origen": "Línea base teórica", "Color": T["tinka_gold"]},
+        {"Modelo": "Regresión Logística", "ROC_AUC": float(wf_idx.loc["Regresión Logística (L2)", "roc_auc"]), "Origen": "Walk-Forward 5 Folds", "Color": T["neutral_bar"]},
+        {"Modelo": "Random Forest", "ROC_AUC": float(wf_idx.loc["Random Forest (depth=4)", "roc_auc"]), "Origen": "Walk-Forward 5 Folds", "Color": T["neutral_bar"]},
+        {"Modelo": "XGBoost Classifier", "ROC_AUC": float(wf_idx.loc["XGBoost Classifier", "roc_auc"]), "Origen": "Walk-Forward 5 Folds", "Color": T["accent_blue"]},
+        {"Modelo": "SVM RBF Calibrado", "ROC_AUC": float(ext_idx.loc["SVM RBF Calibrado (C=1.0)", "roc_auc"]), "Origen": "OOT 6/53 (76 sorteos)", "Color": T["neutral_bar"]},
+        {"Modelo": "Red Neuronal (35 ép.)", "ROC_AUC": float(nn["val_roc_auc"]), "Origen": "OOT 6/53 (76 sorteos)", "Color": T["tinka_red"]},
+    ])
+
+    hits_df = pd.DataFrame([
+        {"Estrategia": "Azar Teórico (6/53)", "Aciertos_Top6": float(ab_res["aciertos_teorico_esperado"]), "Grupo": "Base Teórica", "Color": T["tinka_gold"]},
+        {"Estrategia": "A/B: Aleatorio Puro", "Aciertos_Top6": float(ab_sum.loc["Grupo A (Control): Aleatorio Puro", "aciertos_promedio"]), "Grupo": "A/B (500×200)", "Color": T["tinka_green"]},
+        {"Estrategia": "A/B: Top-6 Calientes", "Aciertos_Top6": float(ab_sum.loc["Grupo B: Top-6 Calientes (6/53)", "aciertos_promedio"]), "Grupo": "A/B (500×200)", "Color": T["tinka_green"]},
+        {"Estrategia": "A/B: Top-6 Rezagadas", "Aciertos_Top6": float(ab_sum.loc["Grupo C: Top-6 Rezagadas (Falacia Jugador)", "aciertos_promedio"]), "Grupo": "A/B (500×200)", "Color": T["tinka_green"]},
+        {"Estrategia": "A/B: Top-6 ML/Bayes", "Aciertos_Top6": float(ab_sum.loc["Grupo D: Top-6 Probabilidad ML/Bayes", "aciertos_promedio"]), "Grupo": "A/B (500×200)", "Color": T["tinka_green"]},
+        {"Estrategia": "SVM RBF (OOT 6/53)", "Aciertos_Top6": float(ext_idx.loc["SVM RBF Calibrado (C=1.0)", "top6_hits_avg"]), "Grupo": "ML OOT (n=76)", "Color": T["neutral_bar"]},
+        {"Estrategia": "Reg. Logística (OOT)", "Aciertos_Top6": float(f5_idx.loc["Regresión Logística (L2)", "top6_hits_avg"]), "Grupo": "ML OOT (n=76)", "Color": T["neutral_bar"]},
+        {"Estrategia": "Red Neuronal (35 ép.)", "Aciertos_Top6": float(nn["val_top6_hits_avg"]), "Grupo": "DL OOT (n=76)", "Color": T["tinka_red"]},
+        {"Estrategia": "Random Forest (OOT)", "Aciertos_Top6": float(f5_idx.loc["Random Forest (depth=4)", "top6_hits_avg"]), "Grupo": "ML OOT (n=76)", "Color": T["accent_blue"]},
+        {"Estrategia": "XGBoost (OOT 6/53)", "Aciertos_Top6": float(f5_idx.loc["XGBoost Classifier", "top6_hits_avg"]), "Grupo": "ML OOT (n=76)", "Color": T["accent_blue"]},
+    ])
+
+    col_auc, col_hits = st.columns(2)
+    with col_auc:
+        render_chart_header(
+            "Capacidad Discriminativa (ROC-AUC vs. Línea Base 0.50 = Azar Puro)",
+            "Un modelo útil en negocio busca ROC-AUC > 0.70–0.80; todos los algoritmos en La Tinka quedan pegados a 0.50.",
+        )
+        fig_auc = go.Figure(
+            go.Bar(
+                x=auc_df["Modelo"],
+                y=auc_df["ROC_AUC"],
+                marker_color=auc_df["Color"],
+                text=[f"{v:.4f}" for v in auc_df["ROC_AUC"]],
+                textposition="outside",
+                customdata=auc_df["Origen"],
+                hovertemplate="<b>%{x}</b><br>ROC-AUC: %{y:.4f}<br>Evaluación: %{customdata}<extra></extra>",
+            )
+        )
+        fig_auc.add_hline(y=0.50, line_dash="dash", line_color=T["tinka_gold"], line_width=2.2, annotation_text="Azar Puro (0.50)")
+        apply_tinka_plotly_layout(fig_auc, "Modelo Evaluado", "ROC-AUC (0.50 = Azar)", height=390, show_legend=False, theme_mode=theme_mode)
+        fig_auc.update_yaxes(range=[0.0, 0.75])
+        st.plotly_chart(fig_auc, use_container_width=True, config=PLOTLY_CONFIG)
+
+    with col_hits:
+        render_chart_header(
+            "Aciertos Promedio Top-6 por Sorteo (Modelos y 4 Estrategias A/B vs. 0.679)",
+            "Sobre 6 bolillas posibles (se premia desde 3 aciertos), todas las tácticas rondan ~0.68 aciertos por sorteo.",
+        )
+        fig_hits = go.Figure(
+            go.Bar(
+                x=hits_df["Estrategia"],
+                y=hits_df["Aciertos_Top6"],
+                marker_color=hits_df["Color"],
+                text=[f"{v:.3f}" for v in hits_df["Aciertos_Top6"]],
+                textposition="outside",
+                customdata=hits_df["Grupo"],
+                hovertemplate="<b>%{x}</b><br>Aciertos prom.: %{y:.4f}<br>Evaluación: %{customdata}<extra></extra>",
+            )
+        )
+        fig_hits.add_hline(
+            y=float(ab_res["aciertos_teorico_esperado"]),
+            line_dash="dash",
+            line_color=T["tinka_gold"],
+            line_width=2.2,
+            annotation_text="Teórico 6/53 (0.679)",
+        )
+        apply_tinka_plotly_layout(fig_hits, "Modelo o Estrategia A/B", "Aciertos Promedio (de 6)", height=390, show_legend=False, theme_mode=theme_mode)
+        fig_hits.update_yaxes(range=[0.0, 1.45])
+        fig_hits.update_xaxes(tickangle=-28)
+        st.plotly_chart(fig_hits, use_container_width=True, config=PLOTLY_CONFIG)
+
+    comp_export = hits_df[["Estrategia", "Grupo", "Aciertos_Top6"]].rename(
+        columns={"Estrategia": "Modelo / Estrategia", "Grupo": "Protocolo de Evaluación", "Aciertos_Top6": "Aciertos Top-6 Prom."}
+    )
+    render_table_legend({
+        "Lectura Honesta": "En muestras cortas (n=76 sorteos de 6/53) existen oscilaciones aleatorias (±0.10–0.25 aciertos), pero ningún modelo vence al azar en Log-Loss ni en 200 réplicas A/B de 500 sorteos.",
+    })
+    render_csv_download(comp_export, "comparativa_final_modelos_vs_azar.csv", "⬇️ Descargar comparativa final (.csv)", key="dl_s8_comp")
+
+
+# ---------------------------------------------------------------------------
+# SECTION 9: ARQUITECTURA, MODEL CARDS Y API REST
+# ---------------------------------------------------------------------------
+
+def render_section_9_architecture() -> None:
     render_hero(
         title="Arquitectura de Ingeniería, Model Cards y API REST (FastAPI)",
         subtitle=(
@@ -1354,14 +1688,15 @@ curl -X POST "http://127.0.0.1:8000/api/v1/audit-ticket" \\
 # ---------------------------------------------------------------------------
 
 SECTION_HANDLERS = {
-    SECTIONS[0]: render_section_1_academy,
-    SECTIONS[1]: render_section_2_home,
+    SECTIONS[0]: render_section_1_home,
+    SECTIONS[1]: render_section_2_academy,
     SECTIONS[2]: render_section_3_descriptive,
     SECTIONS[3]: render_section_4_inference,
     SECTIONS[4]: render_section_5_ml,
     SECTIONS[5]: render_section_6_dl_bayes,
     SECTIONS[6]: render_section_7_simulation,
-    SECTIONS[7]: render_section_8_architecture,
+    SECTIONS[7]: render_section_8_synthesis,
+    SECTIONS[8]: render_section_9_architecture,
 }
 
 SECTION_HANDLERS[selected_section]()

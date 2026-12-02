@@ -21,7 +21,7 @@ flowchart LR
     PQ1 --> SIM["src/simulation/<br/>monte_carlo_risk.py"]
     ART --> SIM
 
-    PED["src/utils/<br/>pedagogy_registry.py<br/>(Academia DS + 19 Lecciones)"] --> APP["app/streamlit_app.py<br/>(8 Secciones · Tema Dual)"]
+    PED["src/utils/<br/>pedagogy_registry.py<br/>(Academia DS + 19 Lecciones)"] --> APP["app/streamlit_app.py<br/>(9 Secciones · Tema Dual)"]
     STATS --> APP
     ART --> APP
     SIM --> APP
@@ -39,7 +39,7 @@ flowchart LR
 .
 ├── .streamlit/config.toml            # Base Claro Fintech (#008F39 / #F3F5F8 / #FFFFFF)
 ├── app/
-│   ├── streamlit_app.py              # Aplicación principal (8 módulos, interruptor claro/oscuro)
+│   ├── streamlit_app.py              # Aplicación principal (9 módulos, interruptor claro/oscuro)
 │   └── ui_theme.py                   # Tokens duales La Tinka, bolillas CSS, tablas HTML y Plotly
 ├── api/
 │   └── main.py                       # Microservicio FastAPI (4 endpoints REST)
@@ -91,4 +91,4 @@ flowchart LR
 - **Resolución de rutas:** 100% relativa mediante `pathlib.Path(__file__).resolve().parents[N]` (cero rutas absolutas del SO).
 - **Presupuesto de despliegue (`Streamlit Community Cloud`):** `data/processed/` (`117.27 KB`) + `models/` (`81.98 KB`) = **`199.25 KB` (`0.19 MB`)**, >500× por debajo del techo de `100 MB`.
 - **Sistema Visual Dual:** Un único botón en el sidebar (`theme_toggle_btn`) alterna entre Modo Claro Fintech (`light`, por defecto) y Modo Oscuro Pizarra (`dark`), sincronizando CSS semántico y layout Plotly (`apply_tinka_plotly_layout(..., theme_mode=theme_mode)`).
-- **Caché versionado:** Toda función `@st.cache_data` y `@st.cache_resource` recibe `ASSET_CACHE_VERSION = "v2.1.0-dual-academy"`, garantizando invalidación limpia en cada despliegue.
+- **Caché versionado:** Toda función `@st.cache_data` y `@st.cache_resource` recibe `ASSET_CACHE_VERSION = "v2.2.0-executive-story"`, garantizando invalidación limpia en cada despliegue.
