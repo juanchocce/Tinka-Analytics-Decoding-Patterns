@@ -19,20 +19,31 @@ import joblib
 import numpy as np
 import pandas as pd
 from scipy import stats
-from sklearn.cluster import KMeans
+from sklearn.cluster import DBSCAN, KMeans
 from sklearn.decomposition import PCA
-from sklearn.ensemble import IsolationForest, RandomForestClassifier
+from sklearn.ensemble import (
+    AdaBoostClassifier,
+    ExtraTreesClassifier,
+    HistGradientBoostingClassifier,
+    IsolationForest,
+    RandomForestClassifier,
+)
 from sklearn.linear_model import LogisticRegression
 from sklearn.metrics import (
     average_precision_score,
     brier_score_loss,
+    calinski_harabasz_score,
+    davies_bouldin_score,
     log_loss,
     roc_auc_score,
     silhouette_score,
 )
+from sklearn.neighbors import KNeighborsClassifier
 from sklearn.neural_network import MLPClassifier
 from sklearn.pipeline import Pipeline
 from sklearn.preprocessing import StandardScaler
+from sklearn.svm import SVC
+from sklearn.tree import DecisionTreeClassifier
 from xgboost import XGBClassifier
 
 from src.features.ml_features import (
@@ -232,6 +243,25 @@ def run_unsupervised_lab(
     kmeans = KMeans(n_clusters=3, random_state=42, n_init=10)
     clusters = kmeans.fit_predict(x_scaled)
     sil_score = float(silhouette_score(x_scaled, clusters))
+    db_index = float(davies_bouldin_score(x_scaled, clusters))
+    ch_index = float(calinski_harabasz_score(x_scaled, clusters))
+
+    # DBSCAN density-based clustering (eps=1.1, min_samples=10)
+    dbscan = DBSCAN(eps=1.1, min_samples=10)
+    db_labels = dbscan.fit_predict(x_scaled)
+    core_mask = np.zeros(len(x_scaled), dtype=bool)
+    core_mask[dbscan.core_sample_indices_] = True
+    noise_mask = db_labels == -1
+    border_mask = (~core_mask) & (~noise_mask)
+    n_db_clusters = len(set(db_labels) - {-1})
+
+    valid_db = ~noise_mask
+    if n_db_clusters >= 2 and valid_db.sum() > n_db_clusters:
+        db_sil = round(float(silhouette_score(x_scaled[valid_db], db_labels[valid_db])), 5)
+        db_dbi = round(float(davies_bouldin_score(x_scaled[valid_db], db_labels[valid_db])), 5)
+        db_chi = round(float(calinski_harabasz_score(x_scaled[valid_db], db_labels[valid_db])), 3)
+    else:
+        db_sil, db_dbi, db_chi = None, None, None
 
     # Isolation Forest (5% contamination)
     iso = IsolationForest(contamination=0.05, random_state=42)
@@ -253,6 +283,8 @@ def run_unsupervised_lab(
         "PC1": np.round(coords[:, 0], 4),
         "PC2": np.round(coords[:, 1], 4),
         "cluster": clusters.astype(int),
+        "dbscan_label": db_labels.astype(int),
+        "dbscan_rol": np.where(core_mask, "Núcleo", np.where(noise_mask, "Ruido", "Frontera")),
         "anomaly_score": np.round(iso_scores, 5),
         "es_anomalia": (iso_pred == -1),
     })
@@ -287,9 +319,25 @@ def run_unsupervised_lab(
             "explained_variance_ratio": [round(float(v), 5) for v in pca.explained_variance_ratio_],
             "explained_variance_total_pct": round(float(pca.explained_variance_ratio_.sum() * 100.0), 2),
             "silhouette_score": round(sil_score, 5),
+            "davies_bouldin_index": round(db_index, 5),
+            "calinski_harabasz_index": round(ch_index, 3),
             "loadings_df": loadings_df,
             "cluster_summary_df": cluster_summary_df,
             "projection_df": proj_df,
+        },
+        "dbscan": {
+            "eps": 1.1,
+            "min_samples": 10,
+            "n_clusters": int(n_db_clusters),
+            "n_core_points": int(core_mask.sum()),
+            "pct_core_points": round(float(core_mask.mean() * 100.0), 2),
+            "n_border_points": int(border_mask.sum()),
+            "pct_border_points": round(float(border_mask.mean() * 100.0), 2),
+            "n_noise_points": int(noise_mask.sum()),
+            "pct_noise_points": round(float(noise_mask.mean() * 100.0), 2),
+            "silhouette_score": db_sil,
+            "davies_bouldin_index": db_dbi,
+            "calinski_harabasz_index": db_chi,
         },
         "isolation_forest": {
             "contamination": 0.05,
@@ -714,11 +762,161 @@ def run_bayesian_conjugate_audit(
 
 
 # ---------------------------------------------------------------------------
+# TRACK 5 — FAMILIAS DE ÁRBOLES / SVM / KNN Y CURVAS DE HIPERPARÁMETROS (FASE 6A)
+# ---------------------------------------------------------------------------
+
+def run_hyperparameter_and_trees_lab(
+    panel_df: pd.DataFrame,
+    split_sorteo: int = 1280,
+) -> dict[str, Any]:
+    """Benchmark additional algorithm families and generate 4 real bias-variance hyperparameter curves.
+
+    Uses strict temporal split: Train (Sorteo < 1280) vs Out-of-Time Val (REGIMEN_5_6_53, 76 draws).
+    """
+    train_df = panel_df[panel_df["Sorteo"] < split_sorteo].copy()
+    val_df = panel_df[panel_df["Sorteo"] >= split_sorteo].copy()
+
+    assert int(train_df["Sorteo"].max()) < int(val_df["Sorteo"].min())
+
+    x_train = train_df[CAUSAL_FEATURE_COLS].to_numpy(dtype=np.float64)
+    y_train = train_df["is_drawn"].to_numpy(dtype=np.int32)
+    x_val = val_df[CAUSAL_FEATURE_COLS].to_numpy(dtype=np.float64)
+    y_val = val_df["is_drawn"].to_numpy(dtype=np.int32)
+    p_null_val = val_df["theoretical_prior"].to_numpy(dtype=np.float64)
+
+    scaler = StandardScaler().fit(x_train)
+    x_train_sc = scaler.transform(x_train)
+    x_val_sc = scaler.transform(x_val)
+
+    pos_tr = float(y_train.sum())
+    spw_tr = float(len(y_train) - pos_tr) / max(pos_tr, 1.0)
+    p_53 = 6.0 / 53.0
+    bce_floor_53 = float(-(p_53 * math.log(p_53) + (1.0 - p_53) * math.log(1.0 - p_53)))
+
+    # 1. Extended algorithm families benchmark on OOT 6/53
+    bench_rows: list[dict[str, Any]] = []
+    m_null = _evaluate_binary_and_top6(val_df, p_null_val, is_null_model=True)
+    bench_rows.append({"modelo": "Modelo Nulo (Azar Teórico 6/53)", "familia": "Baseline Teórico", "requiere_escalamiento": False, **m_null})
+
+    # Recent temporal subset (last 8,000 causal rows <= 1279) for O(n^2) RBF SVM speed
+    x_svm_tr = x_train_sc[-8000:]
+    y_svm_tr = y_train[-8000:]
+
+    models_spec = [
+        ("Decision Tree (depth=4)", "Árbol Individual", False, DecisionTreeClassifier(max_depth=4, min_samples_leaf=30, random_state=42), x_train, x_val),
+        ("Extra Trees (depth=4)", "Árboles (Bagging)", False, ExtraTreesClassifier(n_estimators=120, max_depth=4, min_samples_leaf=20, random_state=42, n_jobs=-1), x_train, x_val),
+        ("AdaBoost (n=60)", "Árboles (Boosting)", False, AdaBoostClassifier(n_estimators=60, learning_rate=0.5, random_state=42), x_train, x_val),
+        ("HistGradientBoosting (depth=3)", "Árboles (Boosting)", False, HistGradientBoostingClassifier(max_depth=3, max_iter=80, learning_rate=0.05, random_state=42), x_train, x_val),
+        ("KNN (k=50, escalado)", "Distancias", True, KNeighborsClassifier(n_neighbors=50, n_jobs=-1), x_train_sc, x_val_sc),
+        ("SVM RBF Calibrado (C=1.0)", "Kernel / Margen", True, SVC(kernel="rbf", C=1.0, probability=True, random_state=42), x_svm_tr, x_val_sc),
+    ]
+
+    for name, fam, req_sc, clf, x_tr_use, x_va_use in models_spec:
+        y_tr_use = y_svm_tr if "SVM" in name else y_train
+        clf.fit(x_tr_use, y_tr_use)
+        p_va = clf.predict_proba(x_va_use)[:, 1]
+        metrics = _evaluate_binary_and_top6(val_df, p_va)
+        bench_rows.append({"modelo": name, "familia": fam, "requiere_escalamiento": req_sc, **metrics})
+
+    extended_benchmark_df = pd.DataFrame(bench_rows)
+
+    # 2. Four real Bias-Variance hyperparameter sensitivity curves (Train vs OOT Val Log-Loss)
+    def _ll(y_t: np.ndarray, p_hat: np.ndarray) -> float:
+        return round(float(log_loss(y_t, np.clip(p_hat, 1e-7, 1.0 - 1e-7), labels=[0, 1])), 5)
+
+    # Curve 1: max_depth in Random Forest
+    rf_depth_rows = []
+    for depth in [1, 2, 3, 4, 6, 8, 12]:
+        rf_c = RandomForestClassifier(n_estimators=80, max_depth=depth, min_samples_leaf=10, random_state=42, n_jobs=-1)
+        rf_c.fit(x_train, y_train)
+        tr_ll = _ll(y_train, rf_c.predict_proba(x_train)[:, 1])
+        va_ll = _ll(y_val, rf_c.predict_proba(x_val)[:, 1])
+        rf_depth_rows.append({
+            "valor": depth,
+            "train_log_loss": tr_ll,
+            "val_log_loss": va_ll,
+            "piso_teorico": round(bce_floor_53, 5),
+            "gap_overfitting": round(va_ll - tr_ll, 5),
+        })
+
+    # Curve 2: n_estimators in XGBoost (train-only spw + exact odds recalibration)
+    xgb_est_rows = []
+    for n_est in [10, 30, 60, 120, 200]:
+        xgb_c = XGBClassifier(
+            max_depth=3,
+            learning_rate=0.03,
+            n_estimators=n_est,
+            subsample=0.8,
+            colsample_bytree=0.8,
+            scale_pos_weight=spw_tr,
+            eval_metric="logloss",
+            random_state=42,
+            n_jobs=-1,
+        )
+        xgb_c.fit(x_train, y_train)
+        p_tr_cal = _recalibrate_weighted_proba(xgb_c.predict_proba(x_train)[:, 1], spw_tr)
+        p_va_cal = _recalibrate_weighted_proba(xgb_c.predict_proba(x_val)[:, 1], spw_tr)
+        tr_ll = _ll(y_train, p_tr_cal)
+        va_ll = _ll(y_val, p_va_cal)
+        xgb_est_rows.append({
+            "valor": n_est,
+            "train_log_loss": tr_ll,
+            "val_log_loss": va_ll,
+            "piso_teorico": round(bce_floor_53, 5),
+            "gap_overfitting": round(va_ll - tr_ll, 5),
+        })
+
+    # Curve 3: C in Logistic Regression (scaled strictly on train)
+    lr_c_rows = []
+    for c_val in [0.001, 0.01, 0.1, 1.0, 10.0, 50.0]:
+        lr_c = LogisticRegression(C=c_val, max_iter=500, random_state=42)
+        lr_c.fit(x_train_sc, y_train)
+        tr_ll = _ll(y_train, lr_c.predict_proba(x_train_sc)[:, 1])
+        va_ll = _ll(y_val, lr_c.predict_proba(x_val_sc)[:, 1])
+        lr_c_rows.append({
+            "valor": c_val,
+            "train_log_loss": tr_ll,
+            "val_log_loss": va_ll,
+            "piso_teorico": round(bce_floor_53, 5),
+            "gap_overfitting": round(va_ll - tr_ll, 5),
+        })
+
+    # Curve 4: n_neighbors in KNN (scaled strictly on train)
+    knn_rows = []
+    for k_nb in [5, 15, 30, 60, 120, 250]:
+        knn_c = KNeighborsClassifier(n_neighbors=k_nb, n_jobs=-1)
+        knn_c.fit(x_train_sc, y_train)
+        tr_ll = _ll(y_train, knn_c.predict_proba(x_train_sc)[:, 1])
+        va_ll = _ll(y_val, knn_c.predict_proba(x_val_sc)[:, 1])
+        knn_rows.append({
+            "valor": k_nb,
+            "train_log_loss": tr_ll,
+            "val_log_loss": va_ll,
+            "piso_teorico": round(bce_floor_53, 5),
+            "gap_overfitting": round(va_ll - tr_ll, 5),
+        })
+
+    return {
+        "split_sorteo": int(split_sorteo),
+        "n_train_rows": int(len(train_df)),
+        "n_val_rows": int(len(val_df)),
+        "theoretical_bce_floor_6_53": round(bce_floor_53, 5),
+        "extended_benchmark_df": extended_benchmark_df,
+        "curves": {
+            "rf_max_depth": pd.DataFrame(rf_depth_rows),
+            "xgb_n_estimators": pd.DataFrame(xgb_est_rows),
+            "logreg_C": pd.DataFrame(lr_c_rows),
+            "knn_n_neighbors": pd.DataFrame(knn_rows),
+        },
+    }
+
+
+# ---------------------------------------------------------------------------
 # Full Pipeline & Artifact Exporter
 # ---------------------------------------------------------------------------
 
 def run_and_export_phase3() -> dict[str, Any]:
-    """Run all 4 tracks, serialize compact joblib artifacts (< 5 MB), and write JSON metrics."""
+    """Run all 5 tracks, serialize compact joblib artifacts (< 2 MB), and write JSON metrics."""
     MODELS_DIR.mkdir(parents=True, exist_ok=True)
     INTERIM_DIR.mkdir(parents=True, exist_ok=True)
 
@@ -735,6 +933,7 @@ def run_and_export_phase3() -> dict[str, Any]:
         sid: run_bayesian_conjugate_audit(df_sorteos, df_bolillas, scope_id=sid, prior_strength=50.0)
         for sid in ("REGIMEN_5_6_53", "REGIMEN_4_6_50", "MODERNA_6_50_PLUS", "ALL")
     }
+    track5 = run_hyperparameter_and_trees_lab(panel_df, split_sorteo=1280)
 
     artifacts = {
         "metadata": {
@@ -747,12 +946,13 @@ def run_and_export_phase3() -> dict[str, Any]:
         "track2_supervised": track2,
         "track3_neural": track3,
         "track4_bayesian": track4_by_scope,
+        "track5_hyperparameters": track5,
     }
 
     joblib.dump(artifacts, ARTIFACTS_PATH, compress=3)
     artifact_bytes = ARTIFACTS_PATH.stat().st_size
-    assert artifact_bytes < 5 * 1024 * 1024, (
-        f"Artefacto joblib supera 5 MB: {artifact_bytes} bytes"
+    assert artifact_bytes < 2 * 1024 * 1024, (
+        f"Artefacto joblib supera 2 MB: {artifact_bytes} bytes"
     )
 
     metrics_summary = {
@@ -775,6 +975,7 @@ def run_and_export_phase3() -> dict[str, Any]:
                 k: v for k, v in track1["pca_kmeans"].items()
                 if k not in {"loadings_df", "cluster_summary_df", "projection_df"}
             },
+            "dbscan": track1["dbscan"],
             "isolation_forest": {
                 k: v for k, v in track1["isolation_forest"].items()
                 if k != "top15_anomalias_df"
@@ -793,6 +994,17 @@ def run_and_export_phase3() -> dict[str, Any]:
         "track4_bayesian": {
             sid: {k: v for k, v in res.items() if k != "table"}
             for sid, res in track4_by_scope.items()
+        },
+        "track5_hyperparameters": {
+            "split_sorteo": track5["split_sorteo"],
+            "n_train_rows": track5["n_train_rows"],
+            "n_val_rows": track5["n_val_rows"],
+            "theoretical_bce_floor_6_53": track5["theoretical_bce_floor_6_53"],
+            "extended_benchmark": track5["extended_benchmark_df"].to_dict(orient="records"),
+            "curves": {
+                cname: cdf.to_dict(orient="records")
+                for cname, cdf in track5["curves"].items()
+            },
         },
     }
 

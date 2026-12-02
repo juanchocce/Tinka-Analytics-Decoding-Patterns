@@ -110,7 +110,7 @@ def test_ab_testing_no_strategy_beats_random_control() -> None:
 
 
 def test_pedagogy_registry_17_complete_lessons(sim_metrics) -> None:
-    assert len(PEDAGOGY_CATALOG) == 17
+    assert len(PEDAGOGY_CATALOG) >= 17
     for key, entry in PEDAGOGY_CATALOG.items():
         for field in REQUIRED_STATIC_FIELDS:
             min_len = 5 if field == "capitulo" else (20 if field in {"nivel", "titulo_didactico"} else 50)

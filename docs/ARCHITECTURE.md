@@ -2,7 +2,7 @@
 
 ## 1. Visión General End-to-End
 
-**Tinka Analytics: Decoding Randomness** sigue una arquitectura modular estrictamente desacoplada entre **ingesta de datos**, **ingeniería causal de variables**, **motores estadísticos / ML / DL / simulación** y **capas de presentación (Streamlit + FastAPI)**. Ningún módulo dentro de `src/` o `api/` importa `streamlit`.
+**Tinka Analytics: Decoding Randomness** sigue una arquitectura modular estrictamente desacoplada entre **ingesta de datos**, **ingeniería causal de variables**, **motores estadísticos / ML / DL / simulación** y **capas de presentación (Streamlit Dual-Theme + FastAPI)**. Ningún módulo dentro de `src/` o `api/` importa `streamlit`.
 
 ```mermaid
 flowchart LR
@@ -12,16 +12,16 @@ flowchart LR
 
     PQ1 --> REG["src/features/<br/>regime_selector.py"]
     PQ2 --> REG
-    REG --> STATS["src/models/<br/>statistical_audit.py"]
+    REG --> STATS["src/models/<br/>statistical_audit.py<br/>(Auditoría + 12 Pruebas)"]
 
     PQ1 --> MLF["src/features/<br/>ml_features.py<br/>(62,470 filas causales)"]
-    MLF --> MLL["src/models/<br/>ml_laboratory.py"]
-    MLL --> ART["models/<br/>phase3_ml_artifacts.joblib<br/>(75.76 KB)"]
+    MLF --> MLL["src/models/<br/>ml_laboratory.py<br/>(K-Means/DBSCAN + 5 Tracks)"]
+    MLL --> ART["models/<br/>phase3_ml_artifacts.joblib<br/>(81.98 KB)"]
 
     PQ1 --> SIM["src/simulation/<br/>monte_carlo_risk.py"]
     ART --> SIM
 
-    PED["src/utils/<br/>pedagogy_registry.py<br/>(17 Lecciones Dinámicas)"] --> APP["app/streamlit_app.py<br/>(7 Secciones · Caché Versionado)"]
+    PED["src/utils/<br/>pedagogy_registry.py<br/>(Academia DS + 19 Lecciones)"] --> APP["app/streamlit_app.py<br/>(8 Secciones · Tema Dual)"]
     STATS --> APP
     ART --> APP
     SIM --> APP
@@ -37,10 +37,10 @@ flowchart LR
 
 ```text
 .
-├── .streamlit/config.toml            # Tema oscuro ejecutivo (60-30-10)
+├── .streamlit/config.toml            # Base Claro Fintech (#008F39 / #F3F5F8 / #FFFFFF)
 ├── app/
-│   ├── streamlit_app.py              # Aplicación principal (7 módulos verticales)
-│   └── ui_theme.py                   # Componentes HTML centrados, bolillas CSS y Plotly
+│   ├── streamlit_app.py              # Aplicación principal (8 módulos, interruptor claro/oscuro)
+│   └── ui_theme.py                   # Tokens duales La Tinka, bolillas CSS, tablas HTML y Plotly
 ├── api/
 │   └── main.py                       # Microservicio FastAPI (4 endpoints REST)
 ├── data/
@@ -48,16 +48,16 @@ flowchart LR
 │       ├── fact_sorteos_tinka.parquet
 │       └── fact_bolillas_sorteo.parquet
 ├── models/
-│   └── phase3_ml_artifacts.joblib    # Artefactos precomputados ML/DL/Bayes (75.76 KB)
+│   └── phase3_ml_artifacts.joblib    # Artefactos precomputados 5 Tracks ML/DL/Bayes (81.98 KB)
 ├── src/
 │   ├── ingestion/build_tinka_dataset.py
 │   ├── features/regime_selector.py
 │   ├── features/ml_features.py
-│   ├── models/statistical_audit.py
-│   ├── models/ml_laboratory.py
+│   ├── models/statistical_audit.py   # Auditoría por régimen + batería de 12 pruebas estadísticas
+│   ├── models/ml_laboratory.py       # K-Means, DBSCAN, Walk-Forward, MLP, Bayes y 4 curvas HP
 │   ├── simulation/monte_carlo_risk.py
-│   └── utils/pedagogy_registry.py
-├── tests/                            # Suite Pytest + AppTest (Fases 1 a 5)
+│   └── utils/pedagogy_registry.py    # DATA_SCIENCE_ACADEMY + 19 fichas dinámicas
+├── tests/                            # Suite Pytest + AppTest Dual-Theme (Fases 1 a 6B)
 ├── docs/
 │   ├── ARCHITECTURE.md               # Este documento
 │   └── MODEL_CARDS.md                # Tarjetas técnicas de modelos y límites
@@ -86,8 +86,9 @@ flowchart LR
 
 ---
 
-## 4. Portabilidad Cloud y Caché Versionado
+## 4. Portabilidad Cloud, Sistema Visual Dual y Caché Versionado
 
 - **Resolución de rutas:** 100% relativa mediante `pathlib.Path(__file__).resolve().parents[N]` (cero rutas absolutas del SO).
-- **Presupuesto de despliegue (`Streamlit Community Cloud`):** `data/processed/` (`117.27 KB`) + `models/` (`75.76 KB`) = **`193.04 KB` (`0.19 MB`)**, >500× por debajo del techo de `100 MB`.
-- **Caché versionado:** Toda función `@st.cache_data` y `@st.cache_resource` recibe `ASSET_CACHE_VERSION` (`"v2.0.0-nov2026"`), garantizando invalidación limpia en cada despliegue.
+- **Presupuesto de despliegue (`Streamlit Community Cloud`):** `data/processed/` (`117.27 KB`) + `models/` (`81.98 KB`) = **`199.25 KB` (`0.19 MB`)**, >500× por debajo del techo de `100 MB`.
+- **Sistema Visual Dual:** Un único botón en el sidebar (`theme_toggle_btn`) alterna entre Modo Claro Fintech (`light`, por defecto) y Modo Oscuro Pizarra (`dark`), sincronizando CSS semántico y layout Plotly (`apply_tinka_plotly_layout(..., theme_mode=theme_mode)`).
+- **Caché versionado:** Toda función `@st.cache_data` y `@st.cache_resource` recibe `ASSET_CACHE_VERSION = "v2.1.0-dual-academy"`, garantizando invalidación limpia en cada despliegue.

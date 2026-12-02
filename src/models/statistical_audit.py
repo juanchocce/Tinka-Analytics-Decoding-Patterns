@@ -813,6 +813,280 @@ def analyze_gaps_and_gamblers_fallacy(
 
 
 # ---------------------------------------------------------------------------
+# FASE 6A — BATERÍA DE LAS 12 PRUEBAS ESTADÍSTICAS Y MATRIZ DE APLICABILIDAD
+# ---------------------------------------------------------------------------
+
+def run_12_statistical_tests_suite(
+    df_sorteos: pd.DataFrame,
+    df_bolillas: pd.DataFrame,
+) -> dict[str, Any]:
+    """Execute the 12 essential statistical tests and return an applicability matrix.
+
+    Evaluates the 10 tests that mathematically apply to independent lottery draws
+    (Wednesday vs Sunday, 4 main regimes, 2x2 independence, Fisher exact in 6/53,
+    Pearson & Spearman geometric vs lag correlations, Shapiro-Wilk normality, Levene)
+    and explicitly flags paired tests (Paired t-test, Wilcoxon signed-rank) as
+    NOT APPLICABLE because draws have no natural matched experimental unit.
+    """
+    df = df_sorteos.sort_values("Sorteo").reset_index(drop=True).copy()
+    k_arr = df["universo_k"].to_numpy(dtype=np.float64)
+    mu_arr = 3.0 * (k_arr + 1.0)
+    std_arr = np.sqrt(((k_arr + 1.0) * (k_arr - 6.0)) / 2.0)
+    df["suma_z"] = (df["suma_bolillas"].to_numpy(dtype=np.float64) - mu_arr) / std_arr
+
+    # 1 & 2: Miércoles vs Domingo (suma_z)
+    mier = df.loc[df["dia_semana"] == "Miércoles", "suma_z"].to_numpy(dtype=np.float64)
+    dom = df.loc[df["dia_semana"] == "Domingo", "suma_z"].to_numpy(dtype=np.float64)
+    t_stat, t_p = stats.ttest_ind(mier, dom, equal_var=False)
+    u_stat, u_p = stats.mannwhitneyu(mier, dom, alternative="two-sided")
+
+    # 3, 4 & 5: 4 Regímenes principales (6/45, 6/48, 6/50, 6/53)
+    main_regs = ["REGIMEN_2_6_45", "REGIMEN_3_6_48", "REGIMEN_4_6_50", "REGIMEN_5_6_53"]
+    groups_z = [
+        df.loc[df["regimen_id"] == rid, "suma_z"].to_numpy(dtype=np.float64)
+        for rid in main_regs
+    ]
+    anova_stat, anova_p = stats.f_oneway(*groups_z)
+    kw_stat, kw_p = stats.kruskal(*groups_z)
+    lev_stat, lev_p = stats.levene(*groups_z, center="median")
+
+    # 6: Chi-cuadrado de independencia (Paridad 3P-3I vs Resto x Consecutivos >=1 vs 0)
+    par_bal = (df["cant_pares"] == 3).astype(int)
+    has_consec = (df["consecutivos_adyacentes"] >= 1).astype(int)
+    ct_indep = pd.crosstab(par_bal, has_consec)
+    chi2_ind_stat, chi2_ind_p, chi2_ind_dof, _ = stats.chi2_contingency(ct_indep)
+
+    # 7: Prueba exacta de Fisher 2x2 en régimen vigente 6/53 (Suma >= Mediana x Consecutivos >= 1)
+    df_53 = df[df["regimen_id"] == "REGIMEN_5_6_53"].copy()
+    med_53 = float(df_53["suma_bolillas"].median())
+    ct_fisher = pd.crosstab(
+        (df_53["suma_bolillas"] >= med_53).astype(int),
+        (df_53["consecutivos_adyacentes"] >= 1).astype(int),
+    )
+    fisher_or, fisher_p = stats.fisher_exact(ct_fisher)
+
+    # 8 & 9: Pearson y Spearman (geometría amplitud vs std_bolillas vs rezago→siguiente)
+    amp = df["amplitud_rango"].to_numpy(dtype=np.float64)
+    sd_b = df["std_bolillas"].to_numpy(dtype=np.float64)
+    pear_r, pear_p = stats.pearsonr(amp, sd_b)
+    spear_rho, spear_p = stats.spearmanr(amp, sd_b)
+
+    # Contrast against pre-draw lag vs next draw appearance on ALL
+    _, b_all, meta_all = filter_by_scope(df_sorteos, df_bolillas, "ALL")
+    gap_all = analyze_gaps_and_gamblers_fallacy(df_sorteos, b_all, meta_all)
+    lag_r = float(gap_all["correlacion_rezago_vs_siguiente"])
+    lag_p = float(gap_all["p_valor_correlacion"])
+
+    # 10: Shapiro-Wilk sobre suma de bolillas en 6/53 (y referencia global)
+    shap_53_stat, shap_53_p = stats.shapiro(df_53["suma_bolillas"].to_numpy(dtype=np.float64))
+    shap_all_stat, shap_all_p = stats.shapiro(df["suma_z"].to_numpy(dtype=np.float64))
+
+    rows = [
+        {
+            "N°": 1,
+            "Prueba Estadística": "t de Student (muestras independientes)",
+            "Tipo": "Paramétrica",
+            "¿Aplica en La Tinka?": "SÍ",
+            "Estadístico": f"t = {t_stat:+.4f}",
+            "p-valor": round(float(t_p), 5),
+            "¿Por qué SÍ o por qué NO aplica?": (
+                f"Compara suma_z media entre Miércoles (n={len(mier)}) y Domingo (n={len(dom)}): "
+                "grupos independientes con N > 650 donde aplica el TLC (Welch)."
+            ),
+            "Veredicto": "Sin diferencia por día (p ≥ 0.05)" if t_p >= 0.05 else "Diferencia detectada",
+        },
+        {
+            "N°": 2,
+            "Prueba Estadística": "U de Mann–Whitney",
+            "Tipo": "No Paramétrica",
+            "¿Aplica en La Tinka?": "SÍ",
+            "Estadístico": f"U = {u_stat:,.1f}",
+            "p-valor": round(float(u_p), 5),
+            "¿Por qué SÍ o por qué NO aplica?": (
+                "Alternativa robusta por rangos a la t independiente entre Miércoles y Domingo sin asumir normalidad."
+            ),
+            "Veredicto": "Distribuciones equivalentes (p ≥ 0.05)" if u_p >= 0.05 else "Diferencia detectada",
+        },
+        {
+            "N°": 3,
+            "Prueba Estadística": "ANOVA de un factor",
+            "Tipo": "Paramétrica",
+            "¿Aplica en La Tinka?": "SÍ",
+            "Estadístico": f"F = {anova_stat:.4f}",
+            "p-valor": round(float(anova_p), 5),
+            "¿Por qué SÍ o por qué NO aplica?": (
+                "Compara medias de suma_z estandarizada entre los 4 regímenes principales (6/45, 6/48, 6/50 y 6/53)."
+            ),
+            "Veredicto": "Estable entre regímenes (p ≥ 0.05)" if anova_p >= 0.05 else "Diferencia detectada",
+        },
+        {
+            "N°": 4,
+            "Prueba Estadística": "Kruskal–Wallis",
+            "Tipo": "No Paramétrica",
+            "¿Aplica en La Tinka?": "SÍ",
+            "Estadístico": f"H = {kw_stat:.4f}",
+            "p-valor": round(float(kw_p), 5),
+            "¿Por qué SÍ o por qué NO aplica?": (
+                "Equivalente no paramétrico de ANOVA para validar si las medianas de suma_z difieren entre los 4 regímenes."
+            ),
+            "Veredicto": "Medianas consistentes (p ≥ 0.05)" if kw_p >= 0.05 else "Diferencia detectada",
+        },
+        {
+            "N°": 5,
+            "Prueba Estadística": "Test de Levene",
+            "Tipo": "Diagnóstico (Varianzas)",
+            "¿Aplica en La Tinka?": "SÍ",
+            "Estadístico": f"W = {lev_stat:.4f}",
+            "p-valor": round(float(lev_p), 5),
+            "¿Por qué SÍ o por qué NO aplica?": (
+                "Audita homocedasticidad (igualdad de varianzas) de suma_z entre los 4 regímenes usando la mediana."
+            ),
+            "Veredicto": "Homocedasticidad validada (p ≥ 0.05)" if lev_p >= 0.05 else "Heterocedasticidad",
+        },
+        {
+            "N°": 6,
+            "Prueba Estadística": "Chi-cuadrado (χ²) de independencia",
+            "Tipo": "Categórica",
+            "¿Aplica en La Tinka?": "SÍ",
+            "Estadístico": f"χ² = {chi2_ind_stat:.4f} (dof={chi2_ind_dof})",
+            "p-valor": round(float(chi2_ind_p), 5),
+            "¿Por qué SÍ o por qué NO aplica?": (
+                "Evalúa independencia 2×2 en los 1,355 sorteos entre Paridad (3P-3I vs Resto) y Consecutivos (≥1 vs 0)."
+            ),
+            "Veredicto": "Variables independientes (p ≥ 0.05)" if chi2_ind_p >= 0.05 else "Asociación detectada",
+        },
+        {
+            "N°": 7,
+            "Prueba Estadística": "Prueba exacta de Fisher",
+            "Tipo": "Categórica (2×2 exacta)",
+            "¿Aplica en La Tinka?": "SÍ",
+            "Estadístico": f"OR = {fisher_or:.4f}",
+            "p-valor": round(float(fisher_p), 5),
+            "¿Por qué SÍ o por qué NO aplica?": (
+                "Contraste exacto 2×2 ideal en muestra reducida 6/53 (n=76) cruzando Suma ≥ Mediana vs Consecutivos ≥ 1."
+            ),
+            "Veredicto": "Sin asociación en 6/53 (p ≥ 0.05)" if fisher_p >= 0.05 else "Asociación detectada",
+        },
+        {
+            "N°": 8,
+            "Prueba Estadística": "Correlación de Pearson (r)",
+            "Tipo": "Paramétrica",
+            "¿Aplica en La Tinka?": "SÍ",
+            "Estadístico": f"r = {pear_r:+.4f} (geom.) | {lag_r:+.4f} (lag)",
+            "p-valor": round(float(pear_p), 5),
+            "¿Por qué SÍ o por qué NO aplica?": (
+                "Demuestra contraste real: relación lineal fuerte entre amplitud y std_bolillas, pero r ≈ 0 "
+                f"(p={lag_p:.4f}) entre rezago previo y salida siguiente."
+            ),
+            "Veredicto": "Fuerte en geometría; nula en predicción temporal",
+        },
+        {
+            "N°": 9,
+            "Prueba Estadística": "Correlación de Spearman (ρ)",
+            "Tipo": "No Paramétrica",
+            "¿Aplica en La Tinka?": "SÍ",
+            "Estadístico": f"ρ = {spear_rho:+.4f}",
+            "p-valor": round(float(spear_p), 5),
+            "¿Por qué SÍ o por qué NO aplica?": (
+                "Mide asociación monótona robusta por rangos entre amplitud_rango y std_bolillas sin exigir linealidad exacta."
+            ),
+            "Veredicto": "Asociación monótona estructural confirmada",
+        },
+        {
+            "N°": 10,
+            "Prueba Estadística": "Shapiro–Wilk",
+            "Tipo": "Diagnóstico (Normalidad)",
+            "¿Aplica en La Tinka?": "SÍ",
+            "Estadístico": f"W = {shap_53_stat:.5f} (6/53)",
+            "p-valor": round(float(shap_53_p), 5),
+            "¿Por qué SÍ o por qué NO aplica?": (
+                f"Evalúa si la suma de las 6 bolillas sigue una campana de Gauss (6/53 p={shap_53_p:.4f}; "
+                f"ALL suma_z p={shap_all_p:.4f})."
+            ),
+            "Veredicto": "Normalidad confirmada (p ≥ 0.05)" if shap_53_p >= 0.05 else "Desviación discreta",
+        },
+        {
+            "N°": 11,
+            "Prueba Estadística": "t de Student (muestras pareadas)",
+            "Tipo": "Paramétrica (Pareada)",
+            "¿Aplica en La Tinka?": "NO APLICA (Muestras Independientes)",
+            "Estadístico": "N/A",
+            "p-valor": None,
+            "¿Por qué SÍ o por qué NO aplica?": (
+                "NO aplica: exige mediciones Antes/Después sobre un mismo sujeto o unidad experimental. "
+                "Cada sorteo físico de La Tinka es independiente y sin emparejamiento natural."
+            ),
+            "Veredicto": "Descartada por rigor metodológico",
+        },
+        {
+            "N°": 12,
+            "Prueba Estadística": "Wilcoxon de rangos con signo",
+            "Tipo": "No Paramétrica (Pareada)",
+            "¿Aplica en La Tinka?": "NO APLICA (Muestras Independientes)",
+            "Estadístico": "N/A",
+            "p-valor": None,
+            "¿Por qué SÍ o por qué NO aplica?": (
+                "NO aplica: es el equivalente no paramétrico pareado y requiere diferencias emparejadas "
+                "(d_i = X_después - X_antes) inexistentes entre sorteos independientes."
+            ),
+            "Veredicto": "Descartada por rigor metodológico",
+        },
+    ]
+
+    applicability_df = pd.DataFrame(rows)
+    return {
+        "n_total_pruebas": 12,
+        "n_aplican": 10,
+        "n_no_aplican": 2,
+        "miercoles_vs_domingo": {
+            "n_miercoles": int(len(mier)),
+            "n_domingo": int(len(dom)),
+            "media_z_miercoles": round(float(np.mean(mier)), 4),
+            "media_z_domingo": round(float(np.mean(dom)), 4),
+            "t_stat": round(float(t_stat), 4),
+            "t_pvalue": round(float(t_p), 5),
+            "mannwhitney_u": round(float(u_stat), 1),
+            "mannwhitney_pvalue": round(float(u_p), 5),
+        },
+        "regimenes_4_eras": {
+            "regimenes": main_regs,
+            "anova_f": round(float(anova_stat), 4),
+            "anova_pvalue": round(float(anova_p), 5),
+            "kruskal_h": round(float(kw_stat), 4),
+            "kruskal_pvalue": round(float(kw_p), 5),
+            "levene_w": round(float(lev_stat), 4),
+            "levene_pvalue": round(float(lev_p), 5),
+        },
+        "chi2_independencia": {
+            "chi2_stat": round(float(chi2_ind_stat), 4),
+            "dof": int(chi2_ind_dof),
+            "p_value": round(float(chi2_ind_p), 5),
+        },
+        "fisher_2x2_6_53": {
+            "n_sorteos": int(len(df_53)),
+            "mediana_suma_6_53": med_53,
+            "odds_ratio": round(float(fisher_or), 4),
+            "p_value": round(float(fisher_p), 5),
+        },
+        "pearson_vs_spearman": {
+            "geometria_pearson_r": round(float(pear_r), 5),
+            "geometria_pearson_p": float(pear_p),
+            "geometria_spearman_rho": round(float(spear_rho), 5),
+            "geometria_spearman_p": float(spear_p),
+            "rezago_pearson_r": round(lag_r, 5),
+            "rezago_pearson_p": round(lag_p, 5),
+        },
+        "shapiro_wilk": {
+            "regimen_6_53_w": round(float(shap_53_stat), 5),
+            "regimen_6_53_p": round(float(shap_53_p), 5),
+            "all_suma_z_w": round(float(shap_all_stat), 5),
+            "all_suma_z_p": round(float(shap_all_p), 5),
+        },
+        "applicability_df": applicability_df,
+    }
+
+
+# ---------------------------------------------------------------------------
 # Full Scope Orchestrator & CLI Runner
 # ---------------------------------------------------------------------------
 
@@ -909,6 +1183,11 @@ def export_phase2_metrics() -> dict[str, Any]:
     for sid in scopes:
         audit = run_full_scope_audit(df_sorteos, df_bolillas, sid)
         payload[sid] = _serialize_scope_summary(audit)
+
+    suite_12 = run_12_statistical_tests_suite(df_sorteos, df_bolillas)
+    payload["tests_12_suite"] = {
+        k: v for k, v in suite_12.items() if k != "applicability_df"
+    }
 
     METRICS_OUT_PATH.write_text(json.dumps(payload, indent=2, ensure_ascii=False), encoding="utf-8")
     return payload

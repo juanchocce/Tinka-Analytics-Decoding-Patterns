@@ -459,6 +459,58 @@ PEDAGOGY_CATALOG: dict[str, dict[str, str]] = {
             "> 0.05, ninguna heurística ni modelo supera al azar puro."
         ),
     },
+    "pruebas_hipotesis_comparativas": {
+        "capitulo": "Capítulo 2.5",
+        "nivel": "Módulo 2: Inferencia y Teoría de la Información",
+        "titulo_didactico": "Las 12 Pruebas Estadísticas Esenciales y Matriz de Aplicabilidad",
+        "que_es": (
+            "Aplica sistemáticamente las 12 pruebas fundamentales de la estadística inferencial "
+            "(paramétricas, no paramétricas, categóricas y de diagnóstico) sobre La Tinka, indicando "
+            "con honestidad científica cuáles aplican al fenómeno y por qué las pruebas pareadas deben descartarse."
+        ),
+        "analogia_negocio": (
+            "En ensayos clínicos, pricing y analítica de operaciones, elegir mal una prueba (ej. usar "
+            "t-pareada sobre clientes independientes o ANOVA con varianzas explosivas sin verificar "
+            "Levene) invalida cualquier conclusión ejecutiva."
+        ),
+        "por_que_este_metodo": (
+            "Contrastamos cada hipótesis con su par paramétrico y no paramétrico (t-Student + Mann-Whitney "
+            "para Miércoles vs Domingo; ANOVA + Kruskal-Wallis + Levene entre los 4 regímenes; Fisher 2×2 "
+            "en muestra pequeña 6/53) para demostrar convergencia y rigor de supuestos."
+        ),
+        "como_leer_grafica": (
+            "Revisa primero la columna '¿Aplica en La Tinka?' y luego el p-valor: valores ≥ 0.05 en "
+            "Miércoles vs Domingo y entre regímenes confirman estabilidad; la asociación detectada en "
+            "χ² de Paridad vs Consecutivos refleja una restricción combinatoria real (un par consecutivo "
+            "siempre aporta 1 par + 1 impar), no un sesgo del bolillero."
+        ),
+    },
+    "hiperparametros_sesgo_varianza": {
+        "capitulo": "Capítulo 3.6",
+        "nivel": "Módulo 3: Machine Learning Supervisado",
+        "titulo_didactico": "Curvas de Hiperparámetros, Familias de Modelos y Compromiso Sesgo–Varianza",
+        "que_es": (
+            "Varía sistemáticamente la complejidad de 4 algoritmos reales (profundidad max_depth en "
+            "Random Forest, número de árboles n_estimators en XGBoost, regularización C en Regresión "
+            "Logística y vecinos k en KNN) para observar cómo se separa el error de entrenamiento frente "
+            "al error fuera de muestra."
+        ),
+        "analogia_negocio": (
+            "En producción de modelos de riesgo, fuga o demanda, afinar hiperparámetros con validación "
+            "temporal evita que un árbol demasiado profundo o un KNN con k=5 memorice ruido histórico "
+            "y destruya el desempeño real al desplegar."
+        ),
+        "por_que_este_metodo": (
+            "Evaluar Train Log-Loss vs Out-of-Time Validation Log-Loss (6/53) frente al piso teórico "
+            "irreducible 0.35317 permite visualizar sin fórmulas densas exactamente dónde empieza el "
+            "overfitting en árboles, modelos lineales regularizados y algoritmos basados en distancias."
+        ),
+        "como_leer_grafica": (
+            "El eje X muestra el valor del hiperparámetro y el eje Y el Log-Loss (menor es mejor). "
+            "Cuando la curva azul (Train) desciende hacia abajo mientras la curva carmesí (Validación "
+            "6/53) sube alejándose de la línea punteada dorada (0.35317), el modelo entró en sobreajuste."
+        ),
+    },
 }
 
 
@@ -728,4 +780,192 @@ def build_dynamic_lesson(topic_key: str, metrics_dict: dict[str, Any]) -> dict[s
             f"En negocio, esta disciplina experimental evita financiar iniciativas sin lift real."
         )
 
+    elif topic_key == "pruebas_hipotesis_comparativas":
+        md = m.get("miercoles_vs_domingo", {})
+        regs = m.get("regimenes_4_eras", {})
+        fish = m.get("fisher_2x2_6_53", {})
+        ps = m.get("pearson_vs_spearman", {})
+        card["interpretacion_dinamica"] = (
+            f"Honestidad Brutal: De las {m.get('n_total_pruebas', 12)} pruebas esenciales, "
+            f"{m.get('n_aplican', 10)} aplican matemáticamente y {m.get('n_no_aplican', 2)} (pareadas) "
+            f"se descartan porque los sorteos son independientes. Miércoles vs Domingo no difieren "
+            f"(t p={md.get('t_pvalue', 1):.4f}, Mann-Whitney p={md.get('mannwhitney_pvalue', 1):.4f}), "
+            f"las varianzas entre los 4 regímenes son homogéneas (Levene p={regs.get('levene_pvalue', 1):.4f}), "
+            f"Fisher 2×2 en 6/53 arroja p={fish.get('p_value', 1):.4f}, y Pearson/Spearman prueban "
+            f"alta relación geométrica (r={ps.get('geometria_pearson_r', 0):.3f}) frente a nula señal "
+            f"predictiva en rezagos (r={ps.get('rezago_pearson_r', 0):+.4f})."
+        )
+
+    elif topic_key == "hiperparametros_sesgo_varianza":
+        floor = m.get("theoretical_bce_floor_6_53", 0.35317)
+        curves = m.get("curves", {})
+        rf_c = curves.get("rf_max_depth", [])
+        knn_c = curves.get("knn_n_neighbors", [])
+        rf_last = rf_c[-1] if isinstance(rf_c, list) and rf_c else {}
+        knn_first = knn_c[0] if isinstance(knn_c, list) and knn_c else {}
+        card["interpretacion_dinamica"] = (
+            f"Honestidad Brutal: Frente al piso teórico irreducible BCE = {floor:.5f} en 6/53, "
+            f"aumentar la complejidad destruye la generalización: en Random Forest con max_depth=12 "
+            f"el Train Loss cae a {rf_last.get('train_log_loss', 0):.4f} pero el Val Loss empeora a "
+            f"{rf_last.get('val_log_loss', 0):.4f}; en KNN con k=5 el Val Loss escala a "
+            f"{knn_first.get('val_log_loss', 0):.4f}. Ninguna familia (árboles, boosting, KNN ni SVM) "
+            f"logra batir el piso teórico del azar."
+        )
+
     return card
+
+
+# ---------------------------------------------------------------------------
+# FASE 6A — ENCICLOPEDIA ESTRUCTURADA DE DATA SCIENCE & ML (DATA_SCIENCE_ACADEMY)
+# ---------------------------------------------------------------------------
+
+DATA_SCIENCE_ACADEMY: dict[str, Any] = {
+    "maturity_levels": [
+        {
+            "nivel": 1,
+            "nombre": "Descriptivo",
+            "pregunta": "¿Qué pasó?",
+            "proposito": "Resumir, medir y auditar con precisión los hechos históricos.",
+            "en_tinka_analytics": "Frecuencias ajustadas por exposición real, suma de bolillas, paridad Hipergeométrica y consecutivos.",
+            "ejemplo_empresa": "Dashboard mensual de ventas por SKU normalizado por días en stock.",
+        },
+        {
+            "nivel": 2,
+            "nombre": "Diagnóstico",
+            "pregunta": "¿Por qué pasó?",
+            "proposito": "Contrastar hipótesis, aislar anomalías y separar señal genuina del azar.",
+            "en_tinka_analytics": "Batería de 12 pruebas estadísticas, Chi-Cuadrado/Fisher, Entropía de Shannon, Isolation Forest y DBSCAN.",
+            "ejemplo_empresa": "Auditoría de caída de conversión por canal y detección de anomalías de fraude.",
+        },
+        {
+            "nivel": 3,
+            "nombre": "Predictivo",
+            "pregunta": "¿Qué podría pasar?",
+            "proposito": "Estimar probabilidades o valores futuros fuera de muestra con rigor anti-leakage.",
+            "en_tinka_analytics": "Walk-Forward de 5 folds (LogReg, RF, XGBoost), MLP secuencial real (35 épocas) y Bayes Beta-Binomial.",
+            "ejemplo_empresa": "Credit scoring, predicción de churn y pronóstico de demanda multi-región.",
+        },
+        {
+            "nivel": 4,
+            "nombre": "Prescriptivo",
+            "pregunta": "¿Qué deberíamos hacer?",
+            "proposito": "Optimizar decisiones y asignación de capital bajo incertidumbre y riesgo.",
+            "en_tinka_analytics": "Combinatoria exacta 6/53, Monte Carlo 100k, Criterio de Kelly (f* = 0%) y A/B Testing de estrategias.",
+            "ejemplo_empresa": "Optimización de precios, rutas logísticas y asignación de portafolio (VaR/Kelly).",
+        },
+    ],
+    "core_glossary": {
+        "concepts_12": [
+            {"id": 1, "concepto": "Media (Promedio)", "definicion": "Suma de observaciones dividida por N; centro de masa sensible a outliers.", "uso_tinka": "Media de suma de bolillas en 6/53 (156.97 obs vs 162.00 teórico)."},
+            {"id": 2, "concepto": "Mediana", "definicion": "Percentil 50 que divide los datos en dos mitades iguales; robusta a valores extremos.", "uso_tinka": "Referencia de rachas Wald-Wolfowitz y tabla 2×2 exacta de Fisher."},
+            {"id": 3, "concepto": "Varianza y Desviación Estándar", "definicion": "Dispersión promedio cuadrática (σ²) y en unidades originales (σ) respecto a la media.", "uso_tinka": "Varianza teórica de sumas con Factor de Corrección por Población Finita (K-6)/(K-1)."},
+            {"id": 4, "concepto": "Distribución de Probabilidad", "definicion": "Función matemática que describe la probabilidad de todos los posibles resultados.", "uso_tinka": "Hipergeométrica (sin reemplazo), Geométrica (rezagos), Beta-Binomial (Bayes) y Normal (TLC)."},
+            {"id": 5, "concepto": "Outliers (Atípicos)", "definicion": "Observaciones que se alejan drásticamente del patrón central; requieren auditoría antes de eliminarse.", "uso_tinka": "Isolation Forest aísla el 5% de sorteos geométricamente extremos (ej. Sorteo #602)."},
+            {"id": 6, "concepto": "Probabilidad", "definicion": "Medida en [0, 1] de la ocurrencia de un evento (marginal, conjunta o condicional).", "uso_tinka": "Pozo 6/53 = 1/22,957,480; probabilidad condicional de Boliyapa (6-m)/(K-6)."},
+            {"id": 7, "concepto": "Correlación vs Causalidad", "definicion": "Asociación estadística entre dos variables no implica que una cause a la otra.", "uso_tinka": "Alta correlación geométrica (amplitud vs std r=0.93) vs correlación nula en rezagos (r=0.0006)."},
+            {"id": 8, "concepto": "Sesgo de Muestreo", "definicion": "Error sistemático cuando una muestra sobre- o sub-representa segmentos de la población.", "uso_tinka": "Corregido mediante exposición exacta E_i para no llamar 'frías' a las bolillas 46–53."},
+            {"id": 9, "concepto": "Valor p (p-value)", "definicion": "Probabilidad de observar un resultado tan extremo asumiendo H0 cierta; no es P(H0 cierta).", "uso_tinka": "χ² 6/53 p=0.9825 y Fisher ALL p=0.1337 confirman ausencia de evidencia contra la equidad."},
+            {"id": 10, "concepto": "Intervalo de Confianza / Credibilidad", "definicion": "Rango que cuantifica la incertidumbre del parámetro estimado (frecuentista o bayesiano).", "uso_tinka": "100% de intervalos creíbles Beta-Binomial al 95% en 6/53 cubren el teórico 11.32%."},
+            {"id": 11, "concepto": "Regresión", "definicion": "Modelado matemático de la relación entre variables explicativas X y una salida Y.", "uso_tinka": "Regresión Logística L2 como baseline lineal calibrado frente a árboles en Walk-Forward."},
+            {"id": 12, "concepto": "Compromiso Sesgo–Varianza", "definicion": "Equilibrio entre modelos demasiado simples (Underfitting) y demasiado complejos que memorizan ruido (Overfitting).", "uso_tinka": "Curvas de max_depth, n_estimators, C, KNN y MLP 35 épocas frente al piso BCE 0.35317."},
+        ],
+        "missing_data": [
+            {"tipo": "MCAR", "nombre": "Missing Completely At Random", "mecanismo": "La falta de dato es puramente aleatoria e independiente de cualquier variable.", "estrategia": "Imputación simple (mediana/moda) o descarte si representa < 5%."},
+            {"tipo": "MAR", "nombre": "Missing At Random", "mecanismo": "La ausencia depende de otras variables observadas (ej. yapa nula solo en Era 1: 1994–1995).", "estrategia": "Imputación condicional (KNN/MICE), bandera indicadora o segmentación por régimen."},
+            {"tipo": "MNAR", "nombre": "Missing Not At Random", "mecanismo": "La ausencia depende del propio valor oculto (ej. ingresos extremos no declarados).", "estrategia": "Modelar mecanismo de censura, variables proxy de negocio y flag explícito de ausencia."},
+        ],
+        "sampling_techniques": [
+            {"familia": "Probabilístico", "tecnica": "Aleatorio Simple", "descripcion": "Cada elemento tiene exactamente la misma probabilidad de selección.", "cuando_usar": "Poblaciones homogéneas con marco muestral completo."},
+            {"familia": "Probabilístico", "tecnica": "Estratificado", "descripcion": "Divide en estratos (ej. regímenes 6/45–6/53) y muestrea proporcionalmente.", "cuando_usar": "Cuando existen subgrupos heterogéneos que deben quedar representados."},
+            {"familia": "Probabilístico", "tecnica": "Sistemático", "descripcion": "Selecciona cada k-ésimo elemento tras un arranque aleatorio.", "cuando_usar": "Flujos ordenados sin periodicidad oculta."},
+            {"familia": "Probabilístico", "tecnica": "Por Conglomerados", "descripcion": "Muestrea grupos completos (ej. distritos o tiendas) para reducir costo operativo.", "cuando_usar": "Poblaciones geográficamente dispersas."},
+            {"familia": "No Probabilístico", "tecnica": "Conveniencia", "descripcion": "Se toman sujetos fácilmente accesibles; alto riesgo de sesgo.", "cuando_usar": "Solo prototipos exploratorios iniciales."},
+            {"familia": "No Probabilístico", "tecnica": "Por Cuotas", "descripcion": "Fija cuotas por segmento pero selecciona sin aleatorización.", "cuando_usar": "Encuestas rápidas de mercado con presupuesto limitado."},
+            {"familia": "No Probabilístico", "tecnica": "Bola de Nieve", "descripcion": "Cada participante refiere a nuevos sujetos de redes ocultas.", "cuando_usar": "Poblaciones difíciles de localizar."},
+            {"familia": "No Probabilístico", "tecnica": "Voluntaria", "descripcion": "Los participantes se autoseleccionan (fuerte sesgo de extremos).", "cuando_usar": "Buzones de retroalimentación (nunca para inferencia poblacional)."},
+        ],
+        "scaling_methods": [
+            {"metodo": "Z-Score (StandardScaler)", "formula": "(x - μ) / σ", "sensibilidad_outliers": "Media", "algoritmos_objetivo": "Regresión Logística, PCA, SVM, K-Means, DBSCAN, MLP."},
+            {"metodo": "Min-Max (MinMaxScaler)", "formula": "(x - min) / (max - min)", "sensibilidad_outliers": "Alta", "algoritmos_objetivo": "Redes Neuronales e imágenes acotadas en [0, 1]."},
+            {"metodo": "RobustScaler", "formula": "(x - Mediana) / IQR", "sensibilidad_outliers": "Muy baja (robusto)", "algoritmos_objetivo": "Datos financieros o sensores con colas pesadas."},
+            {"metodo": "MaxAbsScaler", "formula": "x / max(|x|)", "sensibilidad_outliers": "Alta", "algoritmos_objetivo": "Matrices dispersas (NLP/TF-IDF) preservando ceros."},
+            {"metodo": "Unit Vector (Normalizer)", "formula": "x / ||x||_2", "sensibilidad_outliers": "Baja", "algoritmos_objetivo": "Similitud coseno y embeddings vectoriales."},
+            {"metodo": "Sin Escalamiento (Invariantes)", "formula": "Identidad", "sensibilidad_outliers": "Baja en cortes", "algoritmos_objetivo": "Decision Tree, Random Forest, Extra Trees, XGBoost, LightGBM, CatBoost, Isolation Forest."},
+        ],
+    },
+    "equations_catalog": [
+        {"id": 1, "nombre": "Regresión Lineal", "latex": r"\hat{y} = \beta_0 + \sum_{j=1}^{p} \beta_j x_j", "intuicion": "Combina linealmente variables explicativas ponderadas para estimar un valor continuo.", "donde_en_tinka": "Referencia base frente a la función enlace logística en el laboratorio supervisado."},
+        {"id": 2, "nombre": "Error Cuadrático Medio (MSE)", "latex": r"\text{MSE} = \frac{1}{n}\sum_{i=1}^{n}(y_i - \hat{y}_i)^2", "intuicion": "Penaliza cuadráticamente los errores grandes; su versión probabilística binaria es el Brier Score.", "donde_en_tinka": "Evaluación de calibración (Brier Score = 0.10039 en 6/53)."},
+        {"id": 3, "nombre": "Descenso del Gradiente", "latex": r"\theta_{t+1} = \theta_t - \eta \nabla_{\theta}\mathcal{L}(\theta_t)", "intuicion": "Actualiza los parámetros dando pasos proporcionales a la tasa de aprendizaje η en dirección opuesta al gradiente.", "donde_en_tinka": "Optimización Adam en las 35 épocas reales de la Red Neuronal Secuencial (MLP)."},
+        {"id": 4, "nombre": "Función Sigmoide / Logística", "latex": r"\sigma(z) = \frac{1}{1 + e^{-z}}", "intuicion": "Transforma cualquier número real en una probabilidad válida en (0, 1).", "donde_en_tinka": "Regresión Logística L2 y recalibración bayesiana exacta de odds en XGBoost."},
+        {"id": 5, "nombre": "Función Softmax", "latex": r"\text{Softmax}(z_k) = \frac{e^{z_k}}{\sum_{j=1}^{K} e^{z_j}}", "intuicion": "Generaliza la sigmoide a múltiples clases mutuamente excluyentes que suman 1.", "donde_en_tinka": "Referencia teórica multiclase contrastada con nuestra salida multi-etiqueta de 6 bolillas."},
+        {"id": 6, "nombre": "Teorema de Bayes", "latex": r"P(\theta \mid D) = \frac{P(D \mid \theta) P(\theta)}{P(D)}", "intuicion": "Combina creencia previa (prior) con evidencia observada (verosimilitud) para obtener el posterior.", "donde_en_tinka": "Actualización conjugada Beta-Binomial y Factor de Bayes Savage-Dickey (Track 4)."},
+        {"id": 7, "nombre": "Distancia Euclídea", "latex": r"d(\mathbf{x}, \mathbf{y}) = \sqrt{\sum_{j=1}^{p}(x_j - y_j)^2}", "intuicion": "Mide proximidad geométrica directa entre dos observaciones (exige escalamiento previo).", "donde_en_tinka": "K-Means, DBSCAN (radio eps=1.1) y KNN sobre geometría de sorteos y features causales."},
+        {"id": 8, "nombre": "Regularización L1 (Lasso)", "latex": r"\mathcal{L}_{\text{L1}} = \mathcal{L} + \lambda \sum_{j=1}^{p} |\beta_j|", "intuicion": "Penaliza el valor absoluto de los pesos, llevando variables irrelevantes exactamente a cero.", "donde_en_tinka": "Contraste teórico contra regularización L2 en problemas de alta dimensión."},
+        {"id": 9, "nombre": "Regularización L2 (Ridge)", "latex": r"\mathcal{L}_{\text{L2}} = \mathcal{L} + \lambda \sum_{j=1}^{p} \beta_j^2", "intuicion": "Encoge suavemente los coeficientes evitando explosión de varianza y colinealidad.", "donde_en_tinka": "Regresión Logística L2 (curva de C), weight_decay en MLP y reg_lambda en XGBoost."},
+        {"id": 10, "nombre": "Entropía Cruzada (Log-Loss)", "latex": r"\text{BCE} = -\frac{1}{n}\sum_{i=1}^{n}\left[y_i\ln\hat{p}_i + (1-y_i)\ln(1-\hat{p}_i)\right]", "intuicion": "Regla de puntuación propia que castiga severamente predicciones confiadas pero equivocadas.", "donde_en_tinka": "Métrica reina del Walk-Forward, curvas de hiperparámetros y piso teórico 0.35317 en 6/53."},
+        {"id": 11, "nombre": "Activación ReLU", "latex": r"\text{ReLU}(z) = \max(0, z)", "intuicion": "Introduce no linealidad simple evitando el desvanecimiento del gradiente en redes profundas.", "donde_en_tinka": "Capas ocultas (128 → 64 neuronas) del MLP Secuencial (Track 3)."},
+        {"id": 12, "nombre": "Máxima Verosimilitud (MLE)", "latex": r"\hat{\theta}_{\text{MLE}} = \arg\max_{\theta}\sum_{i=1}^{n}\ln P(x_i \mid \theta)", "intuicion": "Estima los parámetros que hacen más probable haber observado los datos reales.", "donde_en_tinka": "Frecuencia empírica cruda comparada contra el encogimiento (shrinkage) bayesiano."},
+    ],
+    "hyperparameters_catalog": {
+        "hyperparameters_12": [
+            {"id": 1, "familia": "Redes Neuronales", "hiperparametro": "learning_rate", "rol": "Tamaño de paso en la actualización de pesos; muy alto diverge, muy bajo no converge."},
+            {"id": 2, "familia": "Redes Neuronales", "hiperparametro": "batch_size", "rol": "Número de muestras por paso de gradiente; equilibra ruido regularizador y velocidad."},
+            {"id": 3, "familia": "Redes Neuronales", "hiperparametro": "epochs", "rol": "Pasadas completas por el set de entrenamiento; en exceso dispara el overfitting (Track 3)."},
+            {"id": 4, "familia": "Redes Neuronales", "hiperparametro": "dropout_rate", "rol": "Fracción de neuronas apagadas aleatoriamente en entrenamiento para prevenir co-adaptación."},
+            {"id": 5, "familia": "Redes Neuronales", "hiperparametro": "weight_decay", "rol": "Fuerza de regularización L2 (alpha) sobre los pesos de la red."},
+            {"id": 6, "familia": "Árboles y Ensambles", "hiperparametro": "n_estimators", "rol": "Cantidad de árboles del ensamble (reduce varianza en RF; puede sobreajustar en Boosting)."},
+            {"id": 7, "familia": "Árboles y Ensambles", "hiperparametro": "max_depth", "rol": "Profundidad máxima de cada árbol; controla directamente el compromiso Sesgo–Varianza."},
+            {"id": 8, "familia": "Árboles y Ensambles", "hiperparametro": "min_samples_leaf", "rol": "Mínimo de observaciones por hoja terminal; suaviza probabilidades y frena ruido."},
+            {"id": 9, "familia": "Árboles y Ensambles", "hiperparametro": "max_features", "rol": "Subconjunto de variables candidatas por división; descorrelaciona árboles en Random Forest."},
+            {"id": 10, "familia": "SVM / Lineales / KNN", "hiperparametro": "C", "rol": "Inversa de la regularización en LogReg/SVM: valores altos ajustan más al train (menor sesgo, mayor varianza)."},
+            {"id": 11, "familia": "SVM / Lineales / KNN", "hiperparametro": "gamma", "rol": "Alcance de influencia de cada punto en kernels RBF; muy alto memoriza islas individuales."},
+            {"id": 12, "familia": "SVM / Lineales / KNN", "hiperparametro": "n_neighbors", "rol": "Número k de vecinos en KNN: k pequeño tiene alta varianza (overfitting); k grande suaviza hacia el prior."},
+        ],
+        "tuning_strategies": [
+            {"estrategia": "Grid Search", "descripcion": "Evalúa exhaustivamente todas las combinaciones de una malla discreta.", "ideal_para": "Pocos hiperparámetros (≤ 3) y modelos rápidos."},
+            {"estrategia": "Random Search", "descripcion": "Muestrea aleatoriamente del espacio de búsqueda; explora mejor dimensiones relevantes.", "ideal_para": "Espacios medianos/altos con presupuesto fijo."},
+            {"estrategia": "Bayesian Optimization", "descripcion": "Usa un modelo sustituto (TPE/GP) para concentrar evaluaciones en zonas prometedoras.", "ideal_para": "Modelos costosos (XGBoost/LightGBM/Deep Learning)."},
+            {"estrategia": "Hyperband", "descripcion": "Asigna recursos progresivos (épocas/datos) descartando temprano configuraciones débiles.", "ideal_para": "Entrenamiento iterativo de redes neuronales y GBDT grandes."},
+        ],
+    },
+    "metrics_catalog": [
+        {"id": 1, "tarea": "Clasificación", "metrica": "Accuracy", "rango": "[0, 1] (↑)", "cuando_usar": "Solo clases balanceadas; engañosa en desbalance (en 6/53 predecir todo 0 da 88.7%)."},
+        {"id": 2, "tarea": "Clasificación", "metrica": "Precision", "rango": "[0, 1] (↑)", "cuando_usar": "Cuando los falsos positivos son costosos (ej. bloquear clientes legítimos)."},
+        {"id": 3, "tarea": "Clasificación", "metrica": "Recall (Sensibilidad)", "rango": "[0, 1] (↑)", "cuando_usar": "Cuando omitir un positivo es crítico (ej. fraude o diagnóstico médico)."},
+        {"id": 4, "tarea": "Clasificación", "metrica": "F1-Score", "rango": "[0, 1] (↑)", "cuando_usar": "Media armónica entre Precision y Recall para clases desbalanceadas."},
+        {"id": 5, "tarea": "Clasificación", "metrica": "ROC-AUC", "rango": "[0, 1] (↑; 0.50=azar)", "cuando_usar": "Capacidad global de ranking independiente del umbral."},
+        {"id": 6, "tarea": "Clasificación", "metrica": "PR-AUC", "rango": "[0, 1] (↑; base=p)", "cuando_usar": "Más informativa que ROC-AUC cuando la clase positiva es minoritaria (~11.3%)."},
+        {"id": 7, "tarea": "Probabilístico", "metrica": "Log-Loss (BCE)", "rango": "[0, ∞) (↓)", "cuando_usar": "Evalúa exactitud y calibración real de probabilidades predichas."},
+        {"id": 8, "tarea": "Regresión", "metrica": "MAE", "rango": "[0, ∞) (↓)", "cuando_usar": "Error absoluto medio interpretable y robusto ante outliers."},
+        {"id": 9, "tarea": "Regresión", "metrica": "MSE", "rango": "[0, ∞) (↓)", "cuando_usar": "Penaliza fuertemente errores grandes; equivalente al Brier Score en binario."},
+        {"id": 10, "tarea": "Regresión", "metrica": "RMSE", "rango": "[0, ∞) (↓)", "cuando_usar": "Raíz del MSE en las unidades originales de la variable objetivo."},
+        {"id": 11, "tarea": "Regresión", "metrica": "R²", "rango": "(-∞, 1] (↑)", "cuando_usar": "Proporción de varianza explicada respecto a predecir la media."},
+        {"id": 12, "tarea": "Regresión", "metrica": "Adjusted R²", "rango": "(-∞, 1] (↑)", "cuando_usar": "Penaliza añadir variables irrelevantes al comparar modelos con distinto número de features."},
+        {"id": 13, "tarea": "Clustering", "metrica": "Silhouette Score", "rango": "[-1, 1] (↑)", "cuando_usar": "Cohesión intra-clúster vs separación inter-clúster (< 0.35 indica nube continua)."},
+        {"id": 14, "tarea": "Clustering", "metrica": "Davies-Bouldin Index", "rango": "[0, ∞) (↓)", "cuando_usar": "Razón promedio de dispersión interna sobre distancia entre centroides (menor es mejor)."},
+        {"id": 15, "tarea": "Clustering", "metrica": "Calinski-Harabasz Index", "rango": "[0, ∞) (↑)", "cuando_usar": "Razón de varianza entre clústeres vs varianza interna (criterio Variance Ratio)."},
+    ],
+    "tree_algorithms_catalog": [
+        {"id": 1, "algoritmo": "Decision Tree", "familia": "Árbol Individual", "fortaleza": "Máxima interpretabilidad de reglas.", "riesgo": "Alta varianza / sobreajuste sin podar."},
+        {"id": 2, "algoritmo": "Random Forest", "familia": "Bagging", "fortaleza": "Reduce varianza promediando árboles independientes.", "riesgo": "Mayor tamaño en memoria y menor velocidad que GBDT."},
+        {"id": 3, "algoritmo": "Extra Trees", "familia": "Bagging Aleatorio", "fortaleza": "Cortes aleatorios muy rápidos con menor varianza.", "riesgo": "Ligero aumento de sesgo en fronteras muy nítidas."},
+        {"id": 4, "algoritmo": "AdaBoost", "familia": "Boosting", "fortaleza": "Enfoca secuencialmente los casos mal clasificados.", "riesgo": "Sensible a ruido en etiquetas y outliers."},
+        {"id": 5, "algoritmo": "Gradient Boosting", "familia": "Boosting", "fortaleza": "Optimiza cualquier función de pérdida diferenciable.", "riesgo": "Entrenamiento secuencial más lento sin histogramas."},
+        {"id": 6, "algoritmo": "XGBoost", "familia": "Boosting Regularizado", "fortaleza": "Regularización L1/L2, manejo nativo de NaN y estándar industrial tabular.", "riesgo": "Requiere calibración y control de hiperparámetros."},
+        {"id": 7, "algoritmo": "LightGBM", "familia": "Boosting Leaf-Wise", "fortaleza": "Ultrarrápido en datasets masivos con histogramas.", "riesgo": "Puede sobreajustar en datasets pequeños si no se limita num_leaves."},
+        {"id": 8, "algoritmo": "CatBoost", "familia": "Boosting Oblivious", "fortaleza": "Excelente manejo nativo de variables categóricas de alta cardinalidad.", "riesgo": "Menor velocidad de ajuste fino en CPU frente a LightGBM."},
+        {"id": 9, "algoritmo": "HistGradientBoosting", "familia": "Boosting Nativo Sklearn", "fortaleza": "Inspirado en LightGBM, cero dependencias externas en scikit-learn.", "riesgo": "Menos opciones avanzadas que XGBoost/LightGBM en producción distribuida."},
+    ],
+    "dim_reduction_catalog": [
+        {"id": 1, "tecnica": "PCA", "tipo": "Lineal / No Supervisada", "uso": "Proyección ortogonal de máxima varianza (usada en Track 1 sobre geometría de sorteos)."},
+        {"id": 2, "tecnica": "Kernel PCA", "tipo": "No Lineal / Kernel", "uso": "Captura estructuras curvas proyectando a espacios implícitos de mayor dimensión."},
+        {"id": 3, "tecnica": "ICA", "tipo": "Lineal / Separación", "uso": "Separa fuentes estadísticamente independientes (señales, audio, EEG)."},
+        {"id": 4, "tecnica": "LDA", "tipo": "Lineal / Supervisada", "uso": "Maximiza la separabilidad entre clases conocidas usando etiquetas Y."},
+        {"id": 5, "tecnica": "t-SNE", "tipo": "No Lineal / Manifold", "uso": "Visualización 2D de vecindades locales (no preserva distancias globales)."},
+        {"id": 6, "tecnica": "UMAP", "tipo": "No Lineal / Topología", "uso": "Más rápido que t-SNE y conserva mejor la estructura global de clusters."},
+        {"id": 7, "tecnica": "NMF", "tipo": "Lineal / No Negativa", "uso": "Descomposición interpretable por partes en texto, tópicos e imágenes."},
+        {"id": 8, "tecnica": "Autoencoders", "tipo": "Deep Learning", "uso": "Compresión no lineal aprendida mediante cuello de botella neuronal."},
+        {"id": 9, "tecnica": "Random Projection", "tipo": "Lineal / Aleatoria", "uso": "Reducción ultrarrápida en alta dimensión garantizada por Johnson–Lindenstrauss."},
+    ],
+}
